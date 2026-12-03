@@ -9,9 +9,11 @@ var CATS_ICON=['🥬','🍎','🥘'];
 var QS=[0.25,0.5];for(var q=1;q<=7;q+=.5)QS.push(q);
 var QP=[1,2,3,4,5,6,7,8,9,10];
 function ql(q,u){if(u)return q==1?'قطعة':q==2?'قطعتين':q+' قطع';return q==0.25?'250 جرام':q==0.5?'500 جرام':q+' ك'}
-var DEF={tag:'سرعة . جودة . سعر',badge:'توصيل سريع أو بموعد تختاره',mf:'التوصيل السريع',mfs:'خلال 10 دقايق',ms:'التوصيل بموعد',mss:'اختار ساعة التسليم',c0:'الخضار',c1:'الفاكهة',c2:'الخضار الجاهز للطبخ',eta:'أقرب موعد للتوصيل',hours:'مواعيد العمل من 9 صباحاً حتى 9 مساءً',first:10,last:20,min:150,fee:30,thanks:'افرح.. ثمرتك عند باب بيتك 😊',ct:'تواصل معنا',ft:'ثمرة · العبور، الحي التاسع'};
+var DEF={tag:'سرعة . جودة . سعر',badge:'توصيل سريع أو بموعد تختاره',mf:'التوصيل السريع',mfs:'خلال 10 دقايق',ms:'التوصيل بموعد',mss:'اختار ساعة التسليم',c0:'الخضار',c1:'الفاكهة',c2:'الخضار الجاهز للطبخ',eta:'أقرب موعد للتوصيل',hours:'مواعيد العمل من 9 صباحاً حتى 9 مساءً',first:10,last:20,min:150,fee:30,c2on:0,thanks:'افرح.. ثمرتك عند باب بيتك 😊',ct:'تواصل معنا',ft:'ثمرة · العبور، الحي التاسع'};
 function tx(k){var v=S.site&&S.site[k];return (v===undefined||v===null||v==='')?DEF[k]:v}
 function catName(i){return tx('c'+i)}
+// باب الأطباق الجاهزة (c2) مخفي لحد ما يتفعل من إعدادات لوحة التحكم
+function c2On(){return +tx('c2on')===1}
 
 var payM='',cf={cn:'',cp:'',cd:'',ab:'',aw:'',ap:'',ax:'',dm:'',dw:'',ci:'',cc:''},KS={c:'',ok:null,busy:false},ktm=null,note='',MIN=150,mode='sched',slotKey='',shownSlot='',sentDl='',mod=null,cat=0,cart={},qs='',sending=false,CS={c:'',r:null,busy:false},ctm=null;
 var LOGO='logo.png';
@@ -87,7 +89,7 @@ function picOf(x){return x.img?'<img src="'+esc(x.img)+'" alt="" loading="lazy" 
 function unitOf(x){return x.u?' <small>/ القطعة</small>':' <small>/ الكيلو</small>'}
 
 function listItems(){
- var av=mode!=='fast'?[0,1,2]:[0,1],q=nz(qs.trim());
+ var av=mode!=='fast'&&c2On()?[0,1,2]:[0,1],q=nz(qs.trim());
  return S.items.filter(function(x){return av.indexOf(x.c)>-1&&avail(x)&&(q?nz(x.n).indexOf(q)>-1:x.c==cat)}).sort(function(a,b){return co(a.c)-co(b.c)||(a.o||999)-(b.o||999)||a.id-b.id})
 }
 function tileHtml(x){
@@ -96,7 +98,7 @@ function tileHtml(x){
 function gridInner(){
  var L=listItems(),h='';
  L.forEach(function(x){h+=tileHtml(x)});
- if(!L.length&&qs.trim()){var q=nz(qs.trim()),other=mode==='fast'&&S.items.some(function(x){return x.c==2&&avail(x)&&nz(x.n).indexOf(q)>-1});
+ if(!L.length&&qs.trim()){var q=nz(qs.trim()),other=mode==='fast'&&c2On()&&S.items.some(function(x){return x.c==2&&avail(x)&&nz(x.n).indexOf(q)>-1});
   h='<div class="empty">مفيش نتائج لـ «'+esc(qs.trim())+'» في '+esc(modeName())+(other?'<br><button class="btn ghost" data-m="sched" style="margin-top:12px">موجود في التوصيل بموعد</button>':'')+'</div>'}
  else if(!L.length)h='<div class="empty">مفيش أصناف متاحة في القسم ده دلوقتي</div>';
  return h}
@@ -151,12 +153,12 @@ function render(){
    :'<div class="grid">'+Array(9).join('<div class="card sk"><div class="row"><div class="img"></div><div class="skl"></div><div class="skl s"></div></div></div>')+'</div>';
   root.innerHTML=h;return;
  }
- if(mode==='fast'&&fastClosed()){mode='sched';cat=2}
+ if(mode==='fast'&&fastClosed()){mode='sched';cat=0}
  h+='<div class="modes">'+[['fast',esc(tx('mf')),esc(tx('mfs'))],['sched',esc(tx('ms')),esc(tx('mss'))]].map(function(m){
   if(m[0]==='fast'&&fastClosed())return '<div class="mode off" aria-disabled="true">'+SLEEP+'<b>التوصيل السريع</b><small>يبدأ من <span class="n9">'+FAST_FROM+'</span> صباحًا</small></div>';
   return '<button class="mode'+(mode==m[0]?' on':'')+'" data-m="'+m[0]+'">'+(m[0]==='fast'?RUN:clockSvg())+'<b>'+m[1]+'</b><small>'+m[2]+'</small></button>'}).join('')+'</div>';
  if(mode==='sched'){var L=slots(),cs=curSlot();shownSlot=cs.k;h+='<div class="sched"><div class="e">'+esc(tx('eta'))+'</div><div class="t">'+slotLabel(L[0])+'</div><select id="slot">'+L.map(function(s){return '<option value="'+s.k+'"'+(s.k===cs.k?' selected':'')+'>'+slotLabel(s)+'</option>'}).join('')+'</select><small>'+esc(tx('hours'))+'</small></div>'}
- var av=mode!=='fast'?[2,0,1]:[0,1];if(av.indexOf(cat)<0)cat=av[0];var nt=note;note='';
+ var av=mode!=='fast'&&c2On()?[2,0,1]:[0,1];if(av.indexOf(cat)<0)cat=0;var nt=note;note='';
  if(nt)h+='<div class="warn'+(nt.charAt(0)==='✓'?' ok':'')+'">'+esc(nt)+'</div>';
  h+='<div class="sb"><span class="si">🔍</span><input id="sq" type="search" autocomplete="off" placeholder="'+esc(sph())+'" value="'+esc(qs)+'"><button class="sx" id="sx" aria-label="مسح"'+(qs?'':' style="display:none"')+'>✕</button></div>';
  h+='<nav class="'+(qs?'srch':'')+'">'+av.map(function(i){return '<button data-c="'+i+'" class="'+(i==cat?'on':'')+'">'+esc(catName(i))+'</button>'}).join('')+'</nav><div class="sr" id="sn">'+srLabel()+'</div><div class="grid" id="gr">'+gridInner();
@@ -257,7 +259,7 @@ function checkStatus(k,tries){
 function send(){
  if(sending)return;
  readForm();
- if(mode==='fast'&&fastClosed()){mode='sched';cat=2;saveCart();sheet();showMsg('التوصيل السريع يبدأ من <span class="n9">'+FAST_FROM+'</span> صباحًا، اختار ميعاد التوصيل وأكد طلبك',true);return}
+ if(mode==='fast'&&fastClosed()){mode='sched';cat=0;saveCart();sheet();showMsg('التوصيل السريع يبدأ من <span class="n9">'+FAST_FROM+'</span> صباحًا، اختار ميعاد التوصيل وأكد طلبك',true);return}
  if(mode==='sched'){var cs0=curSlot(),want=slotKey||shownSlot;if(want&&want!==cs0.k){slotKey='';sheet();showMsg('الميعاد اللي كان ظاهر عدّى، أقرب ميعاد دلوقتي <b>'+esc(slotLabel(cs0))+'</b>. راجع الميعاد واضغط تأكيد الطلب تاني',true);return}}
  if(total()<MIN){showMsg('الحد الأدنى للطلب '+MIN+' ج');return}
  if(both()){showMsg('لا يمكن اختيار عميل جديد وقديم في نفس الوقت');return}
@@ -304,7 +306,7 @@ function send(){
 function apply(j){
  S.items=(j.items||[]).map(function(x){x.id=Number(x.id);return x});S.byId={};S.items.forEach(function(x){S.byId[x.id]=x});
  S.site=j.site||{};S.ts=j.ts||Date.now();S.loaded=true;S.error='';
- Object.keys(cart).forEach(function(k){if(!avail(item(k)))delete cart[k]});
+ Object.keys(cart).forEach(function(k){var x=item(k);if(!avail(x)||(x.c==2&&!c2On()))delete cart[k]});
 }
 function loadCatalog(force){
  if(!API){S.error='الموقع لسه متربطش، كلمنا على الواتساب';return Promise.resolve()}
@@ -316,7 +318,7 @@ function loadCatalog(force){
 root.addEventListener('click',function(e){
  var t=e.target,d;
  if(t.id==='retry'){S.error='';render();loadCatalog().then(render);return}
- if(d=t.closest('[data-m]')){var nm=d.dataset.m;if(nm==='fast'){var rm=0;Object.keys(cart).forEach(function(k){var x=item(k);if(x&&x.c==2){delete cart[k];rm++}});if(rm)note='الخضار الجاهز للطبخ متاح مع التوصيل بموعد فقط، فاتشال من السلة';if(cat==2)cat=0}mode=nm;if(nm==='sched')cat=2;saveCart();render();return}
+ if(d=t.closest('[data-m]')){var nm=d.dataset.m;if(nm==='fast'){var rm=0;Object.keys(cart).forEach(function(k){var x=item(k);if(x&&x.c==2){delete cart[k];rm++}});if(rm)note='الخضار الجاهز للطبخ متاح مع التوصيل بموعد فقط، فاتشال من السلة';if(cat==2)cat=0}mode=nm;if(nm==='sched')cat=0;saveCart();render();return}
  if(d=t.closest('[data-c]')){cat=+d.dataset.c;qs='';render();return}
  if(d=t.closest('[data-t]')){var i=+d.dataset.t;mod={id:i,q:cart[i]||0};showModal();return}
  if(d=t.closest('[data-pm]')){readForm();payM=d.dataset.pm;if(payM==='online'){var pl=payLink();if(pl){try{window.open(pl,'_blank')}catch(er){}}}var sc=document.getElementById('pn').scrollTop;sheet();document.getElementById('pn').scrollTop=sc;return}
@@ -343,10 +345,10 @@ root.addEventListener('change',function(e){
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-S.ts>120000&&!document.querySelector('.sheet.show')&&!mod)loadCatalog().then(render)});
 
 var wasClosed=fastClosed();
-setInterval(function(){updClock();if(mode==='sched'&&slots()[0].k!==shownSlot&&!slotKey&&!document.querySelector('.sheet.show')&&!mod)render();var c=fastClosed();if(c===wasClosed)return;wasClosed=c;if(c&&mode==='fast'){mode='sched';cat=2;saveCart()}if(!document.querySelector('.sheet.show')&&!mod)render()},60000);
+setInterval(function(){updClock();if(mode==='sched'&&slots()[0].k!==shownSlot&&!slotKey&&!document.querySelector('.sheet.show')&&!mod)render();var c=fastClosed();if(c===wasClosed)return;wasClosed=c;if(c&&mode==='fast'){mode='sched';cat=0;saveCart()}if(!document.querySelector('.sheet.show')&&!mod)render()},60000);
 (function init(){
  var c=ls(ST.cart);if(c&&c.cart)cart=c.cart;
- mode='sched';cat=2; // الموقع بيفتح دايماً على التوصيل بموعد
+ mode='sched';cat=0; // الموقع بيفتح دايماً على خضار التوصيل بموعد
  var cached=ls(ST.cat);if(cached&&cached.ok)apply(cached);
  render();
  loadCatalog().then(function(){if(!document.querySelector('.sheet.show')&&!mod)render()});
