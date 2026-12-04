@@ -203,7 +203,7 @@ function render(){
  h+='<div class="sb"><span class="si">🔍</span><input id="sq" type="search" autocomplete="off" placeholder="'+esc(sph())+'" value="'+esc(qs)+'"><button class="sx" id="sx" aria-label="مسح"'+(qs?'':' style="display:none"')+'>✕</button></div>';
  h+='<nav class="'+(qs?'srch':'')+'">'+av.map(function(i){return '<button data-c="'+i+'" class="'+(i==cat?'on':'')+'">'+esc(catName(i))+'</button>'}).join('')+'</nav><div class="sr" id="sn">'+srLabel()+'</div><div class="grid" id="gr">'+gridInner();
  h+='</div>'+contactHtml()+'<div class="ft">'+esc(tx('ft'))+'</div>';
- var n=Object.keys(cart).length,tot=total(),pct=Math.min(100,tot/MIN*100),full=tot>=MIN;
+ var n=Object.keys(cart).length,tot=total(),mn=minNow(),pct=mn?Math.min(100,tot/mn*100):100,full=tot>=mn;
  h+='<div class="bar'+(n?' show':'')+'"><button id="oc" class="cb'+(full?' full':'')+'"><i class="fill" style="width:'+pct+'%"></i><span class="cr"><span>السلة · '+n+' صنف</span><b>'+money(tot)+'</b></span><span class="ch">'+(full?'وصلت للحد الأدنى، كمّل طلبك':'الحد الأدنى للطلب '+money(MIN)+' · باقي '+money(Math.ceil(MIN-tot)))+'</span></button></div>';
  h+='<div class="sheet" id="sh"><div class="panel" id="pn"></div></div><div id="md"></div>';
  root.innerHTML=h;
@@ -220,7 +220,7 @@ function payHtml(){
  h+='</div>';
  if(s.phone)h+='<div class="wa"><a class="ci" href="'+esc(waLink(s.phone))+'" target="_blank" rel="noopener">'+ICO.wa+'<span>اضغط للتواصل مع خدمة العملاء</span></a></div>';
  return h}
-function both(){return !!en(cf.cc).trim()&&!!(cf.cn.trim()||cf.cp.trim()||cf.cd||cf.ab.trim()||cf.aw.trim()||cf.ap.trim()||cf.ax.trim()||cf.dw.trim()||cf.ci.trim())}
+function both(){return !!en(cf.cc).trim()&&!!(cf.cn.trim()||cf.cp.trim()||cf.cd||cf.ab.trim()||cf.aw.trim()||cf.ap.trim()||cf.ax.trim()||cf.dw.trim()||(cf.ci.trim()&&!nomin()))}
 // الأحياء: الشباب أول واحد، ودار مصر آخر واحد تحت الحي التاسع. التوصيل مجاني للحي التاسع ودار مصر بس
 var DISTS=['الشباب','الحي الأول','الحي الثاني','الحي الثالث','الحي الرابع','الحي الخامس','الحي السادس','الحي السابع','الحي الثامن','الحي التاسع','دار مصر'],FREE=['الحي التاسع','دار مصر'];
 function feeAmt(){return Math.max(0,+tx('fee')||0)}
@@ -254,11 +254,14 @@ function lookPhone(k){clearTimeout(ptm);PS={p:k,reg:null,busy:true};
  return postJSON({api:'ph',cp:k}).then(function(j){if(PS.p===k){PS.reg=!!(j&&j.reg);PS.busy=false;updPh();updGo()}}).catch(function(){if(PS.p===k){PS.reg=null;PS.busy=false}})}
 function phoneChanged(){var k=phKey();if(k.length<10){clearTimeout(ptm);PS={p:'',reg:null,busy:false};updPh();return}if(k===PS.p&&(PS.busy||PS.reg!==null))return;clearTimeout(ptm);PS={p:k,reg:null,busy:true};updPh();ptm=setTimeout(function(){lookPhone(k)},500)}
 function ccode(){return en(cf.ci||'').trim().toUpperCase()}
+// كود الإدارة السري (السيرفر بيتأكد منه): طلب استثنائي من غير حد أدنى
+function nomin(){var c=ccode();return !!c&&CS.c===c&&!!CS.r&&!!CS.r.ok&&CS.r.type==='nomin'}
+function minNow(){return nomin()?0:MIN}
 // الرمز الترويجي بيتأكد منه مع العنوان: لو العنوان متسجل قبل كده مع عميل تاني الرمز مش متاح
 function curA(){return adrOk()?adr():''}
 function csOk(){var c=ccode();return !!c&&CS.c===c&&(!(CS.r&&CS.r.type==='promo')||CS.a===curA())}
 function blkMsg(){return 'الكود ده غير متاح للاستخدام، في حالة وجود أسئلة يرجى '+waA('التواصل مع خدمة العملاء')}
-function disc(){var r=CS.r,t=total();if(!r||!r.ok||!csOk()||en(cf.cc).trim())return 0;if(r.type==='promo')return Math.min(r.amt||40,t);return Math.min(Math.round(t*(r.pct||20))/100,r.max||80)}
+function disc(){var r=CS.r,t=total();if(!r||!r.ok||!csOk()||en(cf.cc).trim()||r.type==='nomin')return 0;if(r.type==='promo')return Math.min(r.amt||40,t);return Math.min(Math.round(t*(r.pct||20))/100,r.max||80)}
 function sumHtml(){var t=total(),d=disc(),f=fee();if(!d&&!f)return '<div class="tot"><span>الإجمالي</span><span>'+money(t)+'</span></div>';
  return '<div class="tot sm"><span>المجموع</span><span>'+money(t)+'</span></div>'+(d?'<div class="tot sm dsc"><span>الخصم'+(CS.r.type==='promo'?' (رمز ترويجي)':' (دعوة صديق)')+'</span><span>- '+money(d)+'</span></div>':'')+(f?'<div class="tot sm"><span>رسوم التوصيل</span><span>'+money(f)+'</span></div>':'')+'<div class="tot"><span>'+(d&&!f?'الإجمالي بعد الخصم':'الإجمالي')+'</span><span>'+money(Math.round((t-d+f)*100)/100)+'</span></div>'}
 function codeNote(){var c=ccode();if(!c)return '';
@@ -266,25 +269,26 @@ function codeNote(){var c=ccode();if(!c)return '';
  var r=CS.r;if(!r)return '<div class="cnote wait">مش قادرين نتأكد من الرمز دلوقتي، هنتأكد منه مع تأكيد الطلب</div>';
  if(r.blk)return '<div class="cnote bad">'+blkMsg()+'</div>';
  if(!r.ok)return '<div class="cnote bad">الرمز ده مش صحيح، اتأكد منه أو امسحه</div>';
+ if(r.type==='nomin')return '<div class="pnote cnote">✓ طلب استثنائي: من غير حد أدنى للطلب</div>';
  if(r.type==='promo')return '<div class="pnote cnote">✓ رمز ترويجي للعملاء الجدد: خصم '+(r.amt||40)+' ج من إجمالي الفاتورة</div>';
  return '<div class="pnote cnote" style="text-align:center">افرح .. ثمرتك عليها خصم '+(r.pct||20)+'% ☺️<div style="font-size:11px;opacity:.85;margin-top:2px">(بحد أقصى '+(r.max||80)+' ج)</div></div>'}
 function updDisc(){var n=document.getElementById('cinote');if(n)n.innerHTML=codeNote();var d=document.getElementById('dsum');if(d)d.innerHTML=sumHtml()}
 function lookCode(c,a){clearTimeout(ctm);a=a||'';CS={c:c,a:a,r:null,busy:true};updDisc();
- return postJSON({api:'code',pc:c,ca:a}).then(function(j){if(j&&j.type==='promo')PCODES[c]=1;if(CS.c===c&&CS.a===a){CS.r=j||{ok:false};CS.busy=false;updDisc();if(j&&j.type==='promo'&&curA()!==a)codeChanged()}return j}).catch(function(){if(CS.c===c&&CS.a===a){CS.busy=false;CS.r=null;updDisc()}return null})}
+ return postJSON({api:'code',pc:c,ca:a}).then(function(j){if(j&&j.type==='promo')PCODES[c]=1;if(CS.c===c&&CS.a===a){CS.r=j||{ok:false};CS.busy=false;updGo();if(j&&j.type==='promo'&&curA()!==a)codeChanged()}return j}).catch(function(){if(CS.c===c&&CS.a===a){CS.busy=false;CS.r=null;updDisc()}return null})}
 function codeChanged(){var c=ccode(),a=curA();if(!c){clearTimeout(ctm);CS={c:'',a:'',r:null,busy:false};updDisc();return}
  if(CS.c===c&&(CS.busy?(CS.a===a||!PCODES[c]):(!!CS.r&&csOk())))return;
  clearTimeout(ctm);CS={c:c,a:a,r:null,busy:true};updDisc();ctm=setTimeout(function(){lookCode(c,a)},600)}
 function formOk(){if(both())return false;var code=en(cf.cc).trim(),ph=en(cf.cp).replace(/\D/g,'');if(code)return !(KS.c===code&&KS.ok===false);if(phReg())return false;return !!(cf.cn.trim()&&ph.length>=8&&adrOk())}
 function readForm(){['cn','cp','cd','ab','aw','ap','ax','dm','dw','ci','cc'].forEach(function(k){var e=document.getElementById(k);if(e&&typeof e.value==='string')cf[k]=e.value})}
 function showMsg(t,html){var m=document.getElementById('cmsg');if(m){if(html)m.innerHTML=t;else m.textContent=t;m.style.display='block';try{m.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}else{try{alert(t)}catch(e){}}}
-function updGo(){readForm();var b=document.getElementById('go'),okk=total()>=MIN&&formOk()&&!!payM;if(b){if(okk)b.removeAttribute('data-off');else b.setAttribute('data-off','1')}var m=document.getElementById('cmsg');if(m&&okk&&!sending)m.style.display='none';var w=document.getElementById('bw');if(w)w.style.display=both()?'block':'none';updDisc()}
+function updGo(){readForm();var b=document.getElementById('go'),okk=total()>=minNow()&&formOk()&&!!payM,mw=document.getElementById('mnw');if(mw)mw.style.display=total()>=minNow()?'none':'block';if(b){if(okk)b.removeAttribute('data-off');else b.setAttribute('data-off','1')}var m=document.getElementById('cmsg');if(m&&okk&&!sending)m.style.display='none';var w=document.getElementById('bw');if(w)w.style.display=both()?'block':'none';updDisc()}
 function sheet(){
- var tot=total(),ok=tot>=MIN,saved=ls(ST.code);
+ var tot=total(),ok=tot>=minNow(),saved=ls(ST.code);
  if(saved&&!cf.cc&&!cf.cn&&!cf.cp&&!cf.ab&&!cf.aw&&!cf.ap)cf.cc=String(saved);
  var h='<h2>سلتك</h2><div class="cs"><div class="cst">الأصناف</div>';
  Object.keys(cart).forEach(function(k){var x=item(k);if(!x)return;h+='<div class="li"><div class="n"><div class="ln">'+esc(x.n)+'</div><small>'+money(x.p*cart[k])+'</small></div><select data-q="'+k+'">'+opts(cart[k],x.u,x.mx)+'</select><button class="x" data-r="'+k+'" aria-label="حذف">✕</button></div>'});
  if(mode==='sched')shownSlot=curSlot().k;h+='</div><div class="cs"><div id="dsum">'+sumHtml()+'</div><div class="dlr">'+esc(dlText())+'</div>';
- if(!ok)h+='<div class="warn">الحد الأدنى للطلب '+money(MIN)+'، باقي '+money(Math.ceil(MIN-tot))+' عشان تكمّل الطلب</div>';
+ if(tot<MIN)h+='<div class="warn" id="mnw"'+(ok?' style="display:none"':'')+'>الحد الأدنى للطلب '+money(MIN)+'، باقي '+money(Math.ceil(MIN-tot))+' عشان تكمّل الطلب</div>';
  h+='</div><div class="cs"><div class="cst">بيانات العميل</div><div class="sec"><div class="sh">عميل جديد</div><input id="cn" placeholder="الاسم" value="'+esc(cf.cn)+'" autocomplete="name"><input id="cp" type="tel" placeholder="رقم التليفون" value="'+esc(cf.cp)+'" autocomplete="tel"><div id="cpnote">'+phNote()+'</div>'+distSel()+'<div id="adrw">'+adrHtml()+'</div><input id="ci" placeholder="رمز دعوة صديقك / رمز ترويجي (اختياري)" value="'+esc(cf.ci)+'" autocomplete="off" autocapitalize="characters"><div id="cinote">'+codeNote()+'</div></div><div class="or">أو</div><div class="sec"><div class="sh">عميل قديم</div><input id="cc" placeholder="كود العميل" inputmode="numeric" value="'+esc(cf.cc)+'" autocomplete="off"><div id="ccnote">'+custNote()+'</div></div><div class="warn" id="bw" style="display:'+(both()?'block':'none')+';margin-top:10px">لا يمكن اختيار عميل جديد وقديم في نفس الوقت</div></div>'+payHtml()+'<div class="f"><div class="warn" id="cmsg" style="display:none"></div><button class="btn" id="go"'+(ok&&formOk()&&payM?'':' data-off="1"')+'>تأكيد الطلب</button><button class="btn ghost" id="cl">متابعة التسوق</button></div>';
  document.getElementById('pn').innerHTML=h;document.getElementById('sh').classList.add('show');
  if(ccode())codeChanged();
@@ -319,7 +323,10 @@ function send(){
  readForm();
  if(mode==='fast'&&fastClosed()){mode='sched';cat=0;saveCart();sheet();showMsg(fastOff()?'التوصيل السريع مش متاح دلوقتي، اختار ميعاد التوصيل وأكد طلبك':'التوصيل السريع يبدأ من <span class="n9">'+FAST_FROM+'</span> صباحًا، اختار ميعاد التوصيل وأكد طلبك',true);return}
  if(mode==='sched'){var cs0=curSlot(),want=slotKey||shownSlot;if(want&&want!==cs0.k){slotKey='';sheet();showMsg('الميعاد اللي كان ظاهر عدّى، أقرب ميعاد دلوقتي <b>'+esc(slotLabel(cs0))+'</b>. راجع الميعاد واضغط تأكيد الطلب تاني',true);return}}
- if(total()<MIN){showMsg('الحد الأدنى للطلب '+MIN+' ج');return}
+ var ic0=ccode();
+ if(ic0&&total()<MIN&&(CS.busy||!CS.r||CS.c!==ic0)){var g0=document.getElementById('go');if(g0){g0.textContent='جاري التأكد من الرمز...';g0.setAttribute('data-off','1')}
+  sending=true;lookCode(ic0,curA()).then(function(){sending=false;if(g0)g0.textContent='تأكيد الطلب';updGo();if(CS.r)send();else showMsg('مش قادرين نتأكد من الرمز دلوقتي، جرب تاني أو امسح الرمز')});return}
+ if(total()<minNow()){showMsg('الحد الأدنى للطلب '+MIN+' ج');return}
  if(both()){showMsg('لا يمكن اختيار عميل جديد وقديم في نفس الوقت');return}
  var kc=kcode();
  if(kc&&KS.c===kc&&KS.ok===false){showMsg(BADC,true);return}
@@ -338,6 +345,7 @@ function send(){
  sentDl=dlShort();var body={api:'order',pay:payM==='online'?'اونلاين':'كاش',dl:sentDl,total:Math.round(total()*100)/100,
   d:Object.keys(cart).map(function(k){var x=item(k);return [x.n,x.id,cart[k]]})};
  if(cc)body.code=cc;else{body.cn=cf.cn.trim();body.cp=en(cf.cp).trim();body.dist=cf.cd;body.ca=adr();body.inv=ic}
+ if(nomin()){body.nm=ic;if(!cc)body.inv=''}
  var sig=JSON.stringify(body),pend=ls(ST.pend);
  body.k=(pend&&pend.sig===sig)?pend.k:rid();
  ls(ST.pend,{k:body.k,sig:sig});
