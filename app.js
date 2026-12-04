@@ -22,7 +22,14 @@ var LOGO='logo.png';
 function fh(h,m){m=m||0;return (h%12||12)+':'+(m<10?'0':'')+m+' '+(h<12?'صباحًا':'مساءً')}
 function cairoNow(){try{var p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(new Date()).forEach(function(x){p[x.type]=+x.value});return {h:p.hour%24,m:p.minute,s:p.second}}catch(e){var d=new Date();return {h:d.getHours(),m:d.getMinutes(),s:d.getSeconds()}}}
 // مواعيد كل نص ساعة من أول ساعة لآخر ساعة، وأقرب ميعاد بيبقى بعد ساعة ونص على الأقل من دلوقتي
-function slots(){var d=cairoNow(),a=(+tx('first')||10)*60,z=(+tx('last')||20)*60,e=Math.ceil((d.h*60+d.m+(d.s?1:0)+90)/30)*30,day=0;if(z<a)z=a;if(e<a)e=a;if(e>z){e=a;day=1}var l=[];for(var t=e;t<=z;t+=30)l.push({k:day+'-'+t,d:day,h:Math.floor(t/60),m:t%60});return l}
+// يوم الجمعة: مفيش مواعيد من 11:30 لحد 1:30 الضهر (المعادين نفسهم مقفولين)
+var FRI_FROM=690,FRI_TO=810;
+function cairoDow(){try{return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',weekday:'short'}).format(new Date()))}catch(e){return new Date().getDay()}}
+function friOff(day,t){return (cairoDow()+day)%7===5&&t>=FRI_FROM&&t<=FRI_TO}
+function slots(){var d=cairoNow(),a=(+tx('first')||10)*60,z=(+tx('last')||20)*60,e=Math.ceil((d.h*60+d.m+(d.s?1:0)+90)/30)*30,day=0,t;if(z<a)z=a;if(e<a)e=a;if(e>z){e=a;day=1}
+ var l=[],add=function(dy,t0,ok){for(t=t0;t<=z;t+=30)if(!ok||!friOff(dy,t))l.push({k:dy+'-'+t,d:dy,h:Math.floor(t/60),m:t%60})};
+ add(day,e,1);if(!l.length&&!day)add(1,a,1);if(!l.length)add(1,a,0);return l}
+function friNote(){var s=slots()[0],d=cairoNow();return s&&(cairoDow()+s.d)%7===5&&(s.d||d.h*60+d.m<FRI_TO)?'🕌 يوم الجمعة مفيش توصيل من 11:30 لـ 1:30 الضهر':''}
 function slotLabel(s){return (s.d?'بكرة':'اليوم')+' الساعة '+fh(s.h,s.m)}
 function curSlot(){var l=slots();for(var i=0;i<l.length;i++)if(l[i].k===slotKey)return l[i];return l[0]}
 // التوصيل السريع مقفول من 9 بالليل لحد 9 الصبح بتوقيت مصر
@@ -48,7 +55,9 @@ function money(n){return (Math.round(n*100)/100).toLocaleString('en-US')+' ج'}
 function en(s){return String(s==null?'':s).replace(/[٠-٩]/g,function(c){return c.charCodeAt(0)-1632}).replace(/[۰-۹]/g,function(c){return c.charCodeAt(0)-1776})}
 function item(id){return S.byId[id]}
 function total(){var t=0;for(var k in cart){var x=item(k);if(x)t+=cart[k]*x.p}return t}
-function opts(sel,u){return (sel?'':'<option value="" selected disabled>اختار</option>')+(u?QP:QS).map(function(q){return '<option value="'+q+'"'+(q==sel?' selected':'')+'>'+ql(q,u)+'</option>'}).join('')}
+// mx: أقصى كمية للطلب (من لوحة التحكم)، الاختيارات بتقف عنده
+function opts(sel,u,mx){if(mx&&sel>mx)sel=mx;return (sel?'':'<option value="" selected disabled>اختار</option>')+(u?QP:QS).filter(function(q){return !mx||q<=mx}).map(function(q){return '<option value="'+q+'"'+(q==sel?' selected':'')+'>'+ql(q,u)+'</option>'}).join('')}
+function clampCart(){var ch=0;Object.keys(cart).forEach(function(k){var x=item(k);if(x&&x.mx&&cart[k]>x.mx){cart[k]=x.mx;ch=1}});if(ch)saveCart();return ch}
 function nz(s){return String(s).toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')}
 function modeName(){return mode==='fast'?tx('mf'):tx('ms')}
 function sph(){return 'ابحث في منتجات '+modeName()}
@@ -177,7 +186,7 @@ function burst(){
  var d=document.createElement('div');d.id='cfx';d.setAttribute('aria-hidden','true');d.innerHTML=h;document.body.appendChild(d);
  setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},6400)}
 function render(){
- document.body.style.overflow='';MIN=+tx('min')||150;if(S.loaded)flyInit();banSync();
+ clampCart();document.body.style.overflow='';MIN=+tx('min')||150;if(S.loaded)flyInit();banSync();
  var h='<header><img class="logo" src="'+LOGO+'" alt="ثمرة"><div class="orn"></div><div class="tag">'+esc(tx('tag'))+'</div><div class="badge">'+esc(tx('badge'))+'</div>'+'<div class="upd">للحي التاسع ودار مصر</div></header>';
  if(!S.loaded){
   h+=S.error?'<div class="empty"><div style="font-size:34px">😕</div>'+esc(S.error)+'<br><button class="btn" id="retry" style="margin-top:14px">حاول تاني</button>'+(S.site.phone?'<br><a class="btn ghost" style="margin-top:10px;display:inline-block;text-decoration:none" href="'+esc(waLink(S.site.phone))+'" target="_blank" rel="noopener">اطلب على الواتساب</a>':'')+'</div>'
@@ -188,7 +197,7 @@ function render(){
  h+='<div class="modes">'+[['fast',esc(tx('mf')),esc(tx('mfs'))],['sched',esc(tx('ms')),esc(tx('mss'))]].map(function(m){
   if(m[0]==='fast'&&fastClosed())return '<div class="mode off" aria-disabled="true">'+SLEEP+'<b>التوصيل السريع</b><small>'+(fastOff()?'مش متاح دلوقتي':'يبدأ من <span class="n9">'+FAST_FROM+'</span> صباحًا')+'</small></div>';
   return '<button class="mode'+(mode==m[0]?' on':'')+'" data-m="'+m[0]+'">'+(m[0]==='fast'?RUN:clockSvg())+'<b>'+m[1]+'</b><small>'+m[2]+'</small></button>'}).join('')+'</div>';
- if(mode==='sched'){var L=slots(),cs=curSlot();shownSlot=cs.k;h+='<div class="sched"><div class="e">'+esc(tx('eta'))+'</div><div class="t">'+slotLabel(L[0])+'</div><select id="slot">'+L.map(function(s){return '<option value="'+s.k+'"'+(s.k===cs.k?' selected':'')+'>'+slotLabel(s)+'</option>'}).join('')+'</select><small>'+esc(tx('hours'))+'</small></div>'}
+ if(mode==='sched'){var L=slots(),cs=curSlot();shownSlot=cs.k;h+='<div class="sched"><div class="e">'+esc(tx('eta'))+'</div><div class="t">'+slotLabel(L[0])+'</div><select id="slot">'+L.map(function(s){return '<option value="'+s.k+'"'+(s.k===cs.k?' selected':'')+'>'+slotLabel(s)+'</option>'}).join('')+'</select>'+(friNote()?'<small style="color:var(--green);font-weight:700">'+friNote()+'</small>':'')+'<small>'+esc(tx('hours'))+'</small></div>'}
  var av=mode!=='fast'&&c2On()?[2,0,1]:[0,1];if(av.indexOf(cat)<0)cat=0;var nt=note;note='';
  if(nt)h+='<div class="warn'+(nt.charAt(0)==='✓'?' ok':'')+'">'+esc(nt)+'</div>';
  h+='<div class="sb"><span class="si">🔍</span><input id="sq" type="search" autocomplete="off" placeholder="'+esc(sph())+'" value="'+esc(qs)+'"><button class="sx" id="sx" aria-label="مسح"'+(qs?'':' style="display:none"')+'>✕</button></div>';
@@ -201,7 +210,7 @@ function render(){
 }
 function modalHtml(){
  if(!mod)return '';var x=item(mod.id);if(!x)return '';var inCart=!!cart[x.id];
- return '<div class="ov" id="ov"><div class="dlg"><button class="x cl" id="mclose" aria-label="إغلاق">✕</button><div class="img big">'+picOf(x)+'</div><div class="nm big">'+esc(x.n)+'</div><div class="pr">'+money(x.p)+unitOf(x)+'</div><div class="wsel"><span>'+(x.u?'الكمية':'الوزن')+'</span><b id="wv">'+(mod.q?ql(mod.q,x.u):'اختار')+'</b><select id="mq">'+opts(mod.q,x.u)+'</select></div><div class="mt"><span>الإجمالي</span><b id="mt">'+(mod.q?money(x.p*mod.q):'—')+'</b></div><button class="btn wide" id="madd"'+(mod.q?'':' disabled')+'>'+(inCart?'تحديث السلة':'أضف للسلة')+'</button>'+(inCart?'<button class="btn ghost wide" id="mdel">حذف من السلة</button>':'')+'</div></div>';
+ return '<div class="ov" id="ov"><div class="dlg"><button class="x cl" id="mclose" aria-label="إغلاق">✕</button><div class="img big">'+picOf(x)+'</div><div class="nm big">'+esc(x.n)+'</div><div class="pr">'+money(x.p)+unitOf(x)+'</div><div class="wsel"><span>'+(x.u?'الكمية':'الوزن')+'</span><b id="wv">'+(mod.q?ql(mod.q,x.u):'اختار')+'</b><select id="mq">'+opts(mod.q,x.u,x.mx)+'</select></div>'+(x.mx?'<div style="text-align:center;color:var(--green);font-weight:700;font-size:13px;margin:-2px 0 10px">الحد الأقصى للطلب '+ql(x.mx,x.u)+'</div>':'')+'<div class="mt"><span>الإجمالي</span><b id="mt">'+(mod.q?money(x.p*mod.q):'—')+'</b></div><button class="btn wide" id="madd"'+(mod.q?'':' disabled')+'>'+(inCart?'تحديث السلة':'أضف للسلة')+'</button>'+(inCart?'<button class="btn ghost wide" id="mdel">حذف من السلة</button>':'')+'</div></div>';
 }
 function showModal(){document.getElementById('md').innerHTML=modalHtml();document.body.style.overflow=mod?'hidden':''}
 function payLink(){var p=String((S.site||{}).pay||'').trim();return p?(/^https?:\/\//i.test(p)?p:'https://'+p):''}
@@ -273,7 +282,7 @@ function sheet(){
  var tot=total(),ok=tot>=MIN,saved=ls(ST.code);
  if(saved&&!cf.cc&&!cf.cn&&!cf.cp&&!cf.ab&&!cf.aw&&!cf.ap)cf.cc=String(saved);
  var h='<h2>سلتك</h2><div class="cs"><div class="cst">الأصناف</div>';
- Object.keys(cart).forEach(function(k){var x=item(k);if(!x)return;h+='<div class="li"><div class="n"><div class="ln">'+esc(x.n)+'</div><small>'+money(x.p*cart[k])+'</small></div><select data-q="'+k+'">'+opts(cart[k],x.u)+'</select><button class="x" data-r="'+k+'" aria-label="حذف">✕</button></div>'});
+ Object.keys(cart).forEach(function(k){var x=item(k);if(!x)return;h+='<div class="li"><div class="n"><div class="ln">'+esc(x.n)+'</div><small>'+money(x.p*cart[k])+'</small></div><select data-q="'+k+'">'+opts(cart[k],x.u,x.mx)+'</select><button class="x" data-r="'+k+'" aria-label="حذف">✕</button></div>'});
  if(mode==='sched')shownSlot=curSlot().k;h+='</div><div class="cs"><div id="dsum">'+sumHtml()+'</div><div class="dlr">'+esc(dlText())+'</div>';
  if(!ok)h+='<div class="warn">الحد الأدنى للطلب '+money(MIN)+'، باقي '+money(Math.ceil(MIN-tot))+' عشان تكمّل الطلب</div>';
  h+='</div><div class="cs"><div class="cst">بيانات العميل</div><div class="sec"><div class="sh">عميل جديد</div><input id="cn" placeholder="الاسم" value="'+esc(cf.cn)+'" autocomplete="name"><input id="cp" type="tel" placeholder="رقم التليفون" value="'+esc(cf.cp)+'" autocomplete="tel"><div id="cpnote">'+phNote()+'</div>'+distSel()+'<div id="adrw">'+adrHtml()+'</div><input id="ci" placeholder="رمز دعوة صديقك / رمز ترويجي (اختياري)" value="'+esc(cf.ci)+'" autocomplete="off" autocapitalize="characters"><div id="cinote">'+codeNote()+'</div></div><div class="or">أو</div><div class="sec"><div class="sh">عميل قديم</div><input id="cc" placeholder="كود العميل" inputmode="numeric" value="'+esc(cf.cc)+'" autocomplete="off"><div id="ccnote">'+custNote()+'</div></div><div class="warn" id="bw" style="display:'+(both()?'block':'none')+';margin-top:10px">لا يمكن اختيار عميل جديد وقديم في نفس الوقت</div></div>'+payHtml()+'<div class="f"><div class="warn" id="cmsg" style="display:none"></div><button class="btn" id="go"'+(ok&&formOk()&&payM?'':' data-off="1"')+'>تأكيد الطلب</button><button class="btn ghost" id="cl">متابعة التسوق</button></div>';
@@ -343,6 +352,7 @@ function send(){
    loadCatalog(true).then(function(){render();if(Object.keys(cart).length){sheet();showMsg(res.msg+'، شيلناها من السلة. راجع طلبك واضغط تأكيد تاني')}else{note=res.msg;render()}});
    return;
   }
+  if(res&&res.code==='max'){var mm=res.msg;loadCatalog(true).then(function(){clampCart();sheet();showMsg(mm)});return}
   if(res&&res.code==='fastoff'){S.site=S.site||{};S.site.fast='0';mode='sched';cat=0;saveCart();sheet();showMsg('التوصيل السريع مش متاح دلوقتي، اختار ميعاد التوصيل وأكد طلبك',true);return}
   if(res&&res.code==='reg'){PS={p:phKey(),reg:true,busy:false};updPh();updGo();showMsg(regMsg(),true);return}
   if(res&&res.code==='blk'){var bc=ccode();if(bc){PCODES[bc]=1;CS={c:bc,a:curA(),r:{ok:false,type:'promo',blk:1},busy:false};updDisc()}showMsg(blkMsg(),true);return}
@@ -375,7 +385,7 @@ root.addEventListener('click',function(e){
  if(t.id==='retry'){S.error='';render();loadCatalog().then(render);return}
  if(d=t.closest('[data-m]')){var nm=d.dataset.m;if(nm==='fast'){var rm=0;Object.keys(cart).forEach(function(k){var x=item(k);if(x&&x.c==2){delete cart[k];rm++}});if(rm)note='الخضار الجاهز للطبخ متاح مع التوصيل بموعد فقط، فاتشال من السلة';if(cat==2)cat=0}mode=nm;if(nm==='sched')cat=0;saveCart();render();return}
  if(d=t.closest('[data-c]')){cat=+d.dataset.c;qs='';render();return}
- if(d=t.closest('[data-t]')){var i=+d.dataset.t;mod={id:i,q:cart[i]||0};showModal();return}
+ if(d=t.closest('[data-t]')){var i=+d.dataset.t,mx0=(item(i)||{}).mx;mod={id:i,q:cart[i]?(mx0&&cart[i]>mx0?mx0:cart[i]):0};showModal();return}
  if(d=t.closest('[data-pm]')){readForm();payM=d.dataset.pm;if(payM==='online'){var pl=payLink();if(pl){try{window.open(pl,'_blank')}catch(er){}}}var sc=document.getElementById('pn').scrollTop;sheet();document.getElementById('pn').scrollTop=sc;return}
  if(d=t.closest('[data-r]')){readForm();delete cart[d.dataset.r];saveCart();render();if(Object.keys(cart).length)sheet();return}
  if(t.id==='sx'){qs='';var i2=document.getElementById('sq');i2.value='';updSearch();i2.focus();return}
