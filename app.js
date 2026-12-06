@@ -166,10 +166,10 @@ function banOn(){return +tx('ban')===1}
 // قفل استقبال الطلبات من لوحة التحكم: الموقع بيظهر الرسالة بس، من غير منتجات ولا أسعار، ومفيش طلبات لحد ما يتفتح
 function shutOn(){return String(tx('shut'))==='1'}
 function shutMsg(){return String(tx('shutmsg')||DEF.shutmsg)}
-var SHCSS=".shut{margin:2px 0 30px;padding:18px 18px 26px;border-radius:24px;background:radial-gradient(130% 100% at 50% 0%,#fffefb 0,#fff6ee 62%,#fcebe2 100%);border:1px solid #efd3ca;box-shadow:0 10px 26px rgba(165,42,58,.10);text-align:center}.shut .zzp{display:block;width:150px;height:120px;margin:0 auto 2px}.shut h2{margin:0 0 10px;color:#a52a3a;font-size:23px;line-height:1.55}.shut p{margin:0 auto;max-width:430px;color:#6b5236;font-size:15px;line-height:1.85}body.shut-on #flyw{display:none}";
+var SHCSS=".shut{margin:2px 0 30px;padding:18px 18px 24px;border-radius:24px;background:radial-gradient(130% 100% at 50% 0%,#fffefb 0,#fff6ee 62%,#fcebe2 100%);border:1px solid #efd3ca;box-shadow:0 10px 26px rgba(165,42,58,.10);text-align:center}.shut .zzp{display:block;width:150px;height:120px;margin:0 auto 2px;transform:translateX(10%)}.shut h2{margin:0;color:#a52a3a;font-size:23px;line-height:1.55}body.shut-on #flyw{display:none}";
 function shutHtml(){
  if(!document.getElementById('shcss')){var st=document.createElement('style');st.id='shcss';st.textContent=SHCSS;document.head.appendChild(st)}
- return '<div class="shut" role="status">'+SLEEP+'<h2>'+esc(shutMsg())+'</h2><p>المنتجات والأسعار هتظهر هنا أول ما نبدأ استقبال الطلبات'+(Object.keys(cart).length?'، وسلتك محفوظة لحد ما ترجع':'')+'</p>'+'</div>'}
+ return '<div class="shut" role="status">'+SLEEP+'<h2>'+esc(shutMsg())+'</h2></div>'}
 // الطلبات اتقفلت والصفحة مفتوحة: نقفل السلة وأي منتج مفتوح ونظهر الرسالة
 function shutNow(){mod=null;var sh=document.getElementById('sh');if(sh)sh.classList.remove('show');render();try{window.scrollTo(0,0)}catch(e){}}
 function markShut(m){S.site=S.site||{};S.site.shut='1';if(m)S.site.shutmsg=m;var c=ls(ST.cat);if(c&&c.ok){c.site=c.site||{};c.site.shut='1';if(m)c.site.shutmsg=m;c.items=[];ls(ST.cat,c)}}
