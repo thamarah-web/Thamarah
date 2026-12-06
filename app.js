@@ -9,7 +9,7 @@ var CATS_ICON=['🥬','🍎','🥘'];
 var QS=[0.25,0.5];for(var q=1;q<=7;q+=.5)QS.push(q);
 var QP=[1,2,3,4,5,6,7,8,9,10];
 function ql(q,u){if(u)return q==1?'قطعة':q==2?'قطعتين':q+' قطع';return q==0.25?'250 جرام':q==0.5?'500 جرام':q+' ك'}
-var DEF={tag:'سرعة . جودة . سعر',badge:'توصيل سريع أو بموعد تختاره',mf:'التوصيل السريع',mfs:'خلال 10 دقايق',ms:'التوصيل بموعد',mss:'اختار ساعة التسليم',c0:'الخضار',c1:'الفاكهة',c2:'الخضار الجاهز للطبخ',eta:'أقرب موعد للتوصيل',hours:'مواعيد العمل من 9 صباحاً حتى 9 مساءً',first:10,last:20,min:150,fee:30,c2on:0,thanks:'افرح.. ثمرتك عند باب بيتك 😊',ct:'تواصل معنا',ft:'ثمرة · العبور، الحي التاسع',ban:1,ban1:'بمناسبة افتتاح ثمرة',ban2:'تخفيض أسعار جميع الأصناف',fast:1,shut:0,shutmsg:'استقبال الطلبات يبدأ من 9 صباحًا'};
+var DEF={tag:'سرعة . جودة . سعر',badge:'توصيل سريع أو بموعد تختاره',mf:'التوصيل السريع',mfs:'خلال 10 دقايق',ms:'التوصيل بموعد',mss:'اختار ساعة التسليم',c0:'الخضار',c1:'الفاكهة',c2:'الخضار الجاهز للطبخ',eta:'أقرب موعد للتوصيل',hours:'مواعيد العمل من 9 صباحاً حتى 9 مساءً',lead:90,first:10,last:20,min:150,fee:30,c2on:0,thanks:'افرح.. ثمرتك عند باب بيتك 😊',ct:'تواصل معنا',ft:'ثمرة · العبور، الحي التاسع',ban:1,ban1:'بمناسبة افتتاح ثمرة',ban2:'تخفيض أسعار جميع الأصناف',fast:1,shut:0,shutmsg:'استقبال الطلبات يبدأ من 9 صباحًا'};
 function tx(k){var v=S.site&&S.site[k];return (v===undefined||v===null||v==='')?DEF[k]:v}
 function catName(i){return tx('c'+i)}
 // باب الأطباق الجاهزة (c2) مخفي لحد ما يتفعل من إعدادات لوحة التحكم
@@ -21,12 +21,13 @@ var LOGO='logo.png';
 
 function fh(h,m){m=m||0;return (h%12||12)+':'+(m<10?'0':'')+m+' '+(h<12?'صباحًا':'مساءً')}
 function cairoNow(){try{var p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(new Date()).forEach(function(x){p[x.type]=+x.value});return {h:p.hour%24,m:p.minute,s:p.second}}catch(e){var d=new Date();return {h:d.getHours(),m:d.getMinutes(),s:d.getSeconds()}}}
-// مواعيد كل نص ساعة من أول ساعة لآخر ساعة، وأقرب ميعاد بيبقى بعد ساعة ونص على الأقل من دلوقتي
+// مواعيد كل نص ساعة من أول ساعة لآخر ساعة، وأقرب ميعاد بيبقى بعد الوقت اللي محدد في لوحة التحكم (الافتراضي ساعة ونص)
+function leadMin(){var v=Math.round(Number(tx('lead')));return isFinite(v)&&v>=0?Math.min(v,720):90}
 // يوم الجمعة: مفيش مواعيد من 11:30 لحد 1:30 الضهر (المعادين نفسهم مقفولين)
 var FRI_FROM=690,FRI_TO=810;
 function cairoDow(){try{return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',weekday:'short'}).format(new Date()))}catch(e){return new Date().getDay()}}
 function friOff(day,t){return (cairoDow()+day)%7===5&&t>=FRI_FROM&&t<=FRI_TO}
-function slots(){var d=cairoNow(),a=(+tx('first')||10)*60,z=(+tx('last')||20)*60,e=Math.ceil((d.h*60+d.m+(d.s?1:0)+90)/30)*30,day=0,t;if(z<a)z=a;if(e<a)e=a;if(e>z){e=a;day=1}
+function slots(){var d=cairoNow(),a=(+tx('first')||10)*60,z=(+tx('last')||20)*60,e=Math.ceil((d.h*60+d.m+(d.s?1:0)+leadMin())/30)*30,day=0,t;if(z<a)z=a;if(e<a)e=a;if(e>z){e=a;day=1}
  var l=[],add=function(dy,t0,ok){for(t=t0;t<=z;t+=30)if(!ok||!friOff(dy,t))l.push({k:dy+'-'+t,d:dy,h:Math.floor(t/60),m:t%60})};
  add(day,e,1);if(!l.length&&!day)add(1,a,1);if(!l.length)add(1,a,0);return l}
 function friNote(){var s=slots()[0],d=cairoNow();return s&&(cairoDow()+s.d)%7===5&&(s.d||d.h*60+d.m<FRI_TO)?'🕌 يوم الجمعة مفيش توصيل من 11:30 لـ 1:30 الضهر':''}
@@ -174,7 +175,7 @@ function shutHtml(){
 function shutNow(){mod=null;var sh=document.getElementById('sh');if(sh)sh.classList.remove('show');render();try{window.scrollTo(0,0)}catch(e){}}
 function markShut(m){S.site=S.site||{};S.site.shut='1';if(m)S.site.shutmsg=m;var c=ls(ST.cat);if(c&&c.ok){c.site=c.site||{};c.site.shut='1';if(m)c.site.shutmsg=m;c.items=[];ls(ST.cat,c)}}
 // والطلبات مفتوحة: بنشيّك من غير ما نغير حاجة في الصفحة، ولو اتقفلت بنظهر الرسالة
-function peekShut(){if(!API)return;fetch(API+(API.indexOf('?')>-1?'&':'?')+'api=catalog&t='+Date.now()).then(function(r){return r.json()}).then(function(j){if(j&&j.ok&&String((j.site||{}).shut)==='1'&&!shutOn()&&!sending){ls(ST.cat,j);apply(j);shutNow()}}).catch(function(){})}
+function peekShut(){if(!API)return;fetch(API+(API.indexOf('?')>-1?'&':'?')+'api=catalog&t='+Date.now()).then(function(r){return r.json()}).then(function(j){if(j&&j.ok&&String((j.site||{}).shut)==='1'&&!shutOn()&&!sending){ls(ST.cat,j);apply(j);shutNow();return}if(j&&j.ok&&j.site&&j.site.lead!==undefined&&String(j.site.lead)!==String(tx('lead'))&&!sending&&!mod&&!document.querySelector('.sheet.show')){S.site.lead=j.site.lead;render()}}).catch(function(){})}
 function banHtml(){return '<div class="ob" role="note"><div class="obc" aria-hidden="true">'+OBC+'</div><div class="obp b">'+CHEER2+'</div><div class="obt"><div class="ob1">'+esc(tx('ban1'))+'</div><div class="ob2">'+esc(tx('ban2'))+'</div></div><div class="obp">'+CHEER+'</div></div>'}
 function banSync(){
  if(!S.loaded)return;var on=banOn()&&!shutOn(),k=on?tx('ban1')+'|'+tx('ban2'):''; // والطلبات مقفولة الرسالة بتبقى أول حاجة تحت اللوجو
@@ -376,6 +377,7 @@ function send(){
    return;
   }
   if(res&&res.code==='shut'){markShut(res.msg);shutNow();return}
+ if(res&&res.code==='slot'){var sm=res.msg;loadCatalog(true).then(function(){if(shutOn()){shutNow();return}slotKey='';render();sheet();var c1=curSlot();showMsg(c1?'الموعد اللي اخترته قريب أوي، أقرب ميعاد دلوقتي <b>'+esc(slotLabel(c1))+'</b>. راجع الميعاد واضغط تأكيد الطلب تاني':sm,true)});return}
   if(res&&res.code==='max'){var mm=res.msg;loadCatalog(true).then(function(){if(shutOn()){shutNow();return}clampCart();sheet();showMsg(mm)});return}
   if(res&&res.code==='fastoff'){S.site=S.site||{};S.site.fast='0';mode='sched';cat=0;saveCart();sheet();showMsg('التوصيل السريع مش متاح دلوقتي، اختار ميعاد التوصيل وأكد طلبك',true);return}
   if(res&&res.code==='reg'){PS={p:phKey(),reg:true,busy:false};updPh();updGo();showMsg(regMsg(),true);return}
