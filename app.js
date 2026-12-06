@@ -66,6 +66,9 @@ function srLabel(){return qs.trim()?'🔎 نتائج البحث في منتجا�
 function co(c){return c==2?0:c==0?1:2}
 function avail(x){return x&&!x.off&&x.p>0}
 function saveCart(){ls(ST.cart,{cart:cart,mode:mode})}
+// الموقع بيفتح على التوصيل السريع لو متاح، ولو مقفول (أو السلة فيها خضار جاهز للطبخ) بيفتح على التوصيل بموعد
+var modePicked=false;
+function pickMode(){var c2=Object.keys(cart).some(function(k){var x=item(k);return x&&x.c==2}),nm=(!fastClosed()&&!c2)?'fast':'sched';if(nm!==mode){mode=nm;cat=0}}
 
 var IC={"بقدونس":"h,#5a9a35,#3f7d28","بنجر":"b,#8e2a52,#4f8a2b","ثوم":"b,#f1ead8,#d9cfb0","جرجير":"h,#3f8a2f,#6aa83c","جزر":"c,#ee8a2c,#4f9a2b","خس":"w,#a9cf5a,#7fb23a","خيار":"l,#3f8a35,#2f6a28","شبت":"h,#7bb04a,#9ac75f","طماطم":"r,#d9362b,#4f8a2b","فاصوليا":"q,#5c9f35,#4a8a2a","فلفل أخضر رومي":"o,#4a9a35,#2f6a28","فلفل ألوان":"o,#e8a21c,#4a8a2a","فلفل حامي":"i,#c8321f,#3f7d28","قنة":"l,#8fb85a,#5a8a3a","قرنبيط":"w,#f2eddc,#7fb23a","قلقاس":"b,#a67c52,#6b8e3a","كابوتشا":"w,#b7d97a,#8fbf4f","كرنب أحمر":"w,#8b3a73,#6a2a5a","كزبرة":"h,#4f9a3a,#7bb24a","كوسة":"l,#9cc76a,#6a9a40","لفت":"b,#f3eef0,#8a4f8a","ليمون":"y,#f2d630,#fff3a0","ملوخية":"z,#3f7d2a,#2a5a1c","نعناع":"z,#5aa84a,#3f8a35","ورق عنب":"z,#6a9a3a,#4a7a2a",
 "تفاح مصري":"r,#d94a2f,#4f8a2b","تفاح أمريكي":"r,#a8182a,#4f8a2b","تين":"b,#7a3f6a,#7a8a3a","جوافة":"r,#bcd86a,#4f8a2b","خوخ":"r,#f3a35a,#4f8a2b","رمان":"a,#b5172b,#7a1a2a","عنب أحمر":"g,#7a2a5a,#4f8a2b","عنب أخضر":"g,#a8cf4f,#4f8a2b","فراولة":"s,#d62839,#4f8a2b","كانتلوب":"m,#f0b36a,#4f8a2b","كمثرى":"p,#cfd85a,#4f8a2b","كيوي":"k,#8a6a3a,#7ab83a","مانجو زيدية":"x,#f0b020,#e0583a","مشمش":"r,#f2a03c,#4f8a2b","موز":"n,#f2d23c,#6b4a2a","يوسفي":"y,#f08a24,#fbd08a",
@@ -410,7 +413,7 @@ function loadCatalog(force){
 root.addEventListener('click',function(e){
  var t=e.target,d;
  if(t.id==='retry'){S.error='';render();loadCatalog().then(render);return}
- if(d=t.closest('[data-m]')){var nm=d.dataset.m;if(nm==='fast'){var rm=0;Object.keys(cart).forEach(function(k){var x=item(k);if(x&&x.c==2){delete cart[k];rm++}});if(rm)note='الخضار الجاهز للطبخ متاح مع التوصيل بموعد فقط، فاتشال من السلة';if(cat==2)cat=0}mode=nm;if(nm==='sched')cat=0;saveCart();render();return}
+ if(d=t.closest('[data-m]')){var nm=d.dataset.m;modePicked=true;if(nm==='fast'){var rm=0;Object.keys(cart).forEach(function(k){var x=item(k);if(x&&x.c==2){delete cart[k];rm++}});if(rm)note='الخضار الجاهز للطبخ متاح مع التوصيل بموعد فقط، فاتشال من السلة';if(cat==2)cat=0}mode=nm;if(nm==='sched')cat=0;saveCart();render();return}
  if(d=t.closest('[data-c]')){cat=+d.dataset.c;qs='';render();return}
  if(d=t.closest('[data-t]')){var i=+d.dataset.t,mx0=(item(i)||{}).mx;mod={id:i,q:cart[i]?(mx0&&cart[i]>mx0?mx0:cart[i]):0};showModal();return}
  if(d=t.closest('[data-pm]')){readForm();payM=d.dataset.pm;if(payM==='online'){var pl=payLink();if(pl){try{window.open(pl,'_blank')}catch(er){}}}var sc=document.getElementById('pn').scrollTop;sheet();document.getElementById('pn').scrollTop=sc;return}
@@ -445,12 +448,12 @@ setInterval(function(){updClock();
  // مقفول: بنشيّك كل دقيقتين لو الطلبات اتفتحت. مفتوح: بنشيّك كل 3 دقايق لو اتقفلت
  if(!sending&&!document.hidden){shutTick++;if(shutOn()){if(shutTick%2===0){var m0=shutMsg();loadCatalog().then(function(){if(!shutOn()||shutMsg()!==m0)render()})}}else if(shutTick%3===0&&!mod&&!document.querySelector('.sheet.show'))peekShut()}
  if(shutOn())return;
- if(mode==='sched'&&slots()[0].k!==shownSlot&&!slotKey&&!document.querySelector('.sheet.show')&&!mod)render();var c=fastClosed();if(c===wasClosed)return;wasClosed=c;if(c&&mode==='fast'){mode='sched';cat=0;saveCart()}if(!document.querySelector('.sheet.show')&&!mod)render()},60000);
+ if(mode==='sched'&&slots()[0].k!==shownSlot&&!slotKey&&!document.querySelector('.sheet.show')&&!mod)render();var c=fastClosed();if(c===wasClosed)return;wasClosed=c;if(c&&mode==='fast'){mode='sched';cat=0;saveCart()}if(!c&&!modePicked&&!document.querySelector('.sheet.show')&&!mod)pickMode();if(!document.querySelector('.sheet.show')&&!mod)render()},60000);
 (function init(){
  var c=ls(ST.cart);if(c&&c.cart)cart=c.cart;
- mode='sched';cat=0; // الموقع بيفتح دايماً على خضار التوصيل بموعد
  var cached=ls(ST.cat);if(cached&&cached.ok)apply(cached);
+ mode='sched';cat=0;pickMode(); // الموقع بيفتح على التوصيل السريع لو متاح
  render();var was=S.loaded&&shutOn();
- loadCatalog().then(function(){if(shutOn()){if(!was||mod||document.querySelector('.sheet.show'))shutNow();else render();return}if(!document.querySelector('.sheet.show')&&!mod)render()});
+ loadCatalog().then(function(){if(!modePicked&&!mod&&!document.querySelector('.sheet.show'))pickMode();if(shutOn()){if(!was||mod||document.querySelector('.sheet.show'))shutNow();else render();return}if(!document.querySelector('.sheet.show')&&!mod)render()});
 })();
 })();
