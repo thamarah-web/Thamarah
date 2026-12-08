@@ -9,15 +9,17 @@ var CATS_ICON=['🥬','🍎','🥘','🍗'];
 var QS=[0.25,0.5];for(var q=1;q<=7;q+=.5)QS.push(q);
 var QP=[1,2,3,4,5,6,7,8,9,10];
 function ql(q,u){if(u)return q==1?'قطعة':q==2?'قطعتين':q+' قطع';return q==0.25?'250 جرام':q==0.5?'500 جرام':q+' ك'}
-var DEF={tag:'سرعة . جودة . سعر',badge:'توصيل سريع أو بموعد تختاره',mf:'التوصيل السريع',mfs:'خلال 10 دقايق',ms:'التوصيل بموعد',mss:'اختار ساعة التسليم',c0:'الخضار',c1:'الفاكهة',c2:'الخضار الجاهز للطبخ',c3:'الدواجن',eta:'أقرب موعد للتوصيل',hours:'مواعيد العمل من 9 صباحاً حتى 9 مساءً',lead:90,first:10,last:20,min:150,fee:30,c2on:0,thanks:'افرح.. ثمرتك عند باب بيتك 😊',ct:'تواصل معنا',ft:'ثمرة · العبور، الحي التاسع',ban:1,ban1:'بمناسبة افتتاح ثمرة',ban2:'تخفيض أسعار جميع الأصناف',fast:1,shut:0,shutmsg:'استقبال الطلبات يبدأ من 9 صباحًا'};
+var DEF={tag:'سرعة . جودة . سعر',badge:'توصيل سريع أو بموعد تختاره',mf:'التوصيل السريع',mfs:'خلال 10 دقايق',ms:'التوصيل بموعد',mss:'اختار ساعة التسليم',c0:'الخضار',c1:'الفاكهة',c2:'الخضار الجاهز للطبخ',c3:'الدواجن',eta:'أقرب موعد للتوصيل',hours:'مواعيد العمل من 9 صباحاً حتى 9 مساءً',lead:90,first:10,last:20,min:150,fee:30,c2on:0,c3on:0,thanks:'افرح.. ثمرتك عند باب بيتك 😊',ct:'تواصل معنا',ft:'ثمرة · العبور، الحي التاسع',ban:1,ban1:'بمناسبة افتتاح ثمرة',ban2:'تخفيض أسعار جميع الأصناف',fast:1,shut:0,shutmsg:'استقبال الطلبات يبدأ من 9 صباحًا'};
 function tx(k){var v=S.site&&S.site[k];return (v===undefined||v===null||v==='')?DEF[k]:v}
 function catName(i){return tx('c'+i)}
 // باب الأطباق الجاهزة (c2) مخفي لحد ما يتفعل من إعدادات لوحة التحكم
 function c2On(){return +tx('c2on')===1}
+// باب الدواجن (c3) برضه بيتفتح ويتقفل من إعدادات لوحة التحكم
+function c3On(){return +tx('c3on')===1}
 // أقسام التوصيل بموعد بس: الخضار الجاهز للطبخ (c2) والدواجن (c3)
 function schedOnly(c){return c==2||c==3}
-// الأقسام اللي بتظهر: السريع خضار وفاكهة؛ بموعد كمان الجاهز (لو مفتوح) والدواجن
-function cats(){return mode==='fast'?[0,1]:(c2On()?[2,0,1,3]:[0,1,3])}
+// الأقسام اللي بتظهر: السريع خضار وفاكهة؛ بموعد كمان الجاهز والدواجن (كل واحد لو مفتوح)
+function cats(){if(mode==='fast')return [0,1];var a=c2On()?[2,0,1]:[0,1];if(c3On())a.push(3);return a}
 
 var payM='',cf={cn:'',cp:'',cd:'',ab:'',aw:'',ap:'',ax:'',dm:'',dw:'',ci:'',cc:''},KS={c:'',ok:null,busy:false},ktm=null,note='',MIN=150,mode='sched',slotKey='',shownSlot='',sentDl='',mod=null,cat=0,cart={},qs='',sending=false,CS={c:'',a:'',r:null,busy:false},ctm=null,PS={p:'',reg:null,busy:false},ptm=null,PCODES={};
 var LOGO='logo.png';
@@ -122,7 +124,7 @@ function tileHtml(x){
 function gridInner(){
  var L=listItems(),h='';
  L.forEach(function(x){h+=tileHtml(x)});
- if(!L.length&&qs.trim()){var q=nz(qs.trim()),other=mode==='fast'&&S.items.some(function(x){return schedOnly(x.c)&&(x.c!=2||c2On())&&avail(x)&&nz(x.n).indexOf(q)>-1});
+ if(!L.length&&qs.trim()){var q=nz(qs.trim()),other=mode==='fast'&&S.items.some(function(x){return schedOnly(x.c)&&(x.c!=2||c2On())&&(x.c!=3||c3On())&&avail(x)&&nz(x.n).indexOf(q)>-1});
   h='<div class="empty">مفيش نتائج لـ «'+esc(qs.trim())+'» في '+esc(modeName())+(other?'<br><button class="btn ghost" data-m="sched" style="margin-top:12px">موجود في التوصيل بموعد</button>':'')+'</div>'}
  else if(!L.length)h='<div class="empty">مفيش أصناف متاحة في القسم ده دلوقتي</div>';
  return h}
@@ -416,7 +418,7 @@ function apply(j){
  S.items=(j.items||[]).map(function(x){x.id=Number(x.id);return x});S.byId={};S.items.forEach(function(x){S.byId[x.id]=x});
  S.site=j.site||{};S.ts=j.ts||Date.now();S.loaded=true;S.error='';
  // والطلبات مقفولة المنتجات مش بتوصل، فالسلة بتفضل زي ما هي لحد ما نفتح
- if(!shutOn())Object.keys(cart).forEach(function(k){var x=item(k);if(!avail(x)||(x.c==2&&!c2On()))delete cart[k]});
+ if(!shutOn())Object.keys(cart).forEach(function(k){var x=item(k);if(!avail(x)||(x.c==2&&!c2On())||(x.c==3&&!c3On()))delete cart[k]});
 }
 function loadCatalog(force){
  if(!API){S.error='الموقع لسه متربطش، كلمنا على الواتساب';return Promise.resolve()}
