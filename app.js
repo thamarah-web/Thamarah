@@ -214,7 +214,7 @@ function burst(){
  setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},6400)}
 function render(){
  clampCart();document.body.style.overflow='';MIN=+tx('min')||150;if(S.loaded)flyInit();banSync();document.body.classList.toggle('shut-on',S.loaded&&shutOn());
- var h='<header><img class="logo" src="'+LOGO+'" alt="ثمرة"><div class="orn"></div><div class="tag">'+esc(tx('tag'))+'</div><div class="badge">'+esc(tx('badge'))+'</div>'+'<div class="upd">للحي التاسع ودار مصر</div></header>';
+ var h='<header><img class="logo" src="'+LOGO+'" alt="ثمرة"><div class="orn"></div><div class="tag">'+esc(tx('tag'))+'</div><div class="badge">'+esc(tx('badge'))+'</div></header>';
  if(!S.loaded){
   h+=S.error?'<div class="empty"><div style="font-size:34px">😕</div>'+esc(S.error)+'<br><button class="btn" id="retry" style="margin-top:14px">حاول تاني</button>'+(S.site.phone?'<br><a class="btn ghost" style="margin-top:10px;display:inline-block;text-decoration:none" href="'+esc(waLink(S.site.phone))+'" target="_blank" rel="noopener">اطلب على الواتساب</a>':'')+'</div>'
    :'<div class="grid">'+Array(9).join('<div class="card sk"><div class="row"><div class="img"></div><div class="skl"></div><div class="skl s"></div></div></div>')+'</div>';
