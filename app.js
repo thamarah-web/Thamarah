@@ -9,7 +9,7 @@ var CATS_ICON=['🥬','🍎','🥘','🍗'];
 var QS=[0.25,0.5];for(var q=1;q<=7;q+=.5)QS.push(q);
 var QP=[1,2,3,4,5,6,7,8,9,10];
 function ql(q,u){if(u)return q==1?'قطعة':q==2?'قطعتين':q+' قطع';return q==0.25?'250 جرام':q==0.5?'500 جرام':q+' ك'}
-var DEF={tag:'سرعة . جودة . سعر',badge:'توصيل سريع أو بموعد تختاره',mf:'التوصيل السريع',mfs:'خلال 10 دقايق',ms:'التوصيل بموعد',mss:'اختار ساعة التسليم',c0:'الخضار',c1:'الفاكهة',c2:'الخضار الجاهز للطبخ',c3:'الدواجن',eta:'أقرب موعد للتوصيل',hours:'مواعيد العمل من 9 صباحاً حتى 9 مساءً',lead:90,first:10,last:20,min:150,fee:30,c2on:0,c3on:0,thanks:'افرح.. ثمرتك عند باب بيتك 😊',ct:'تواصل معنا',ft:'ثمرة · العبور، الحي التاسع',ban:1,ban1:'بمناسبة افتتاح ثمرة',ban2:'تخفيض أسعار جميع الأصناف',fast:1,shut:0,shutmsg:'استقبال الطلبات يبدأ من 9 صباحًا'};
+var DEF={tag:'سرعة . جودة . سعر',badge:'توصيل سريع أو بموعد تختاره',mf:'التوصيل السريع',mfs:'خلال 10 دقايق',ms:'التوصيل بموعد',mss:'اختار ساعة التسليم',c0:'الخضار',c1:'الفاكهة',c2:'الخضار الجاهز للطبخ',c3:'الدواجن',eta:'أقرب موعد للتوصيل',hours:'مواعيد العمل من 9 صباحاً حتى 9 مساءً',lead:90,first:10,last:20,min:150,fee:30,fee_shab:35,fee_h1:30,fee_h2:40,fee_h3:40,fee_h4:40,fee_h5:25,fee_h6:25,fee_h7:25,fee_h8:40,fee_h9:0,fee_dm:0,fee_trf:20,fee_golf:30,c2on:0,c3on:0,thanks:'افرح.. ثمرتك عند باب بيتك 😊',ct:'تواصل معنا',ft:'ثمرة · العبور، الحي التاسع',ban:1,ban1:'بمناسبة افتتاح ثمرة',ban2:'تخفيض أسعار جميع الأصناف',fast:1,shut:0,shutmsg:'استقبال الطلبات يبدأ من 9 صباحًا'};
 function tx(k){var v=S.site&&S.site[k];return (v===undefined||v===null||v==='')?DEF[k]:v}
 function catName(i){return tx('c'+i)}
 // باب الأطباق الجاهزة (c2) مخفي لحد ما يتفعل من إعدادات لوحة التحكم
@@ -249,14 +249,15 @@ function payHtml(){
  if(s.phone)h+='<div class="wa"><a class="ci" href="'+esc(waLink(s.phone))+'" target="_blank" rel="noopener">'+ICO.wa+'<span>اضغط للتواصل مع خدمة العملاء</span></a></div>';
  return h}
 function both(){return !!en(cf.cc).trim()&&!!(cf.cn.trim()||cf.cp.trim()||cf.cd||cf.ab.trim()||cf.aw.trim()||cf.ap.trim()||cf.ax.trim()||cf.dw.trim()||(cf.ci.trim()&&!nomin()))}
-// الأحياء: الشباب أول واحد، ودار مصر تحت الحي التاسع، والحي الترفيهي تحت دار مصر. التوصيل مجاني للحي التاسع ودار مصر بس
-// والتوصيل السريع للحي التاسع ودار مصر بس، وباقي الأحياء توصيل بموعد بس
-var DISTS=['الشباب','الحي الأول','الحي الثاني','الحي الثالث','الحي الرابع','الحي الخامس','الحي السادس','الحي السابع','الحي الثامن','الحي التاسع','دار مصر','الحي الترفيهي'],FREE=['الحي التاسع','دار مصر'],TXTD=['الشباب','الحي الترفيهي'];
-function fastOk(){var c=kcode();if(c)return !(KS.c===c&&KS.ok&&KS.fast===false);return !cf.cd||FREE.indexOf(cf.cd)>-1}
+// الأحياء: الشباب أول واحد، ودار مصر تحت الحي التاسع، والحي الترفيهي وجولف سيتي في الآخر
+// رسوم توصيل كل حي من الإعدادات (fee_...)، والتوصيل السريع للحي التاسع ودار مصر بس، وباقي الأحياء توصيل بموعد بس
+var DISTS=['الشباب','الحي الأول','الحي الثاني','الحي الثالث','الحي الرابع','الحي الخامس','الحي السادس','الحي السابع','الحي الثامن','الحي التاسع','دار مصر','الحي الترفيهي','جولف سيتي'],FAST=['الحي التاسع','دار مصر'],TXTD=['الشباب','الحي الترفيهي','جولف سيتي'];
+var DKEY={'الشباب':'shab','الحي الأول':'h1','الحي الثاني':'h2','الحي الثالث':'h3','الحي الرابع':'h4','الحي الخامس':'h5','الحي السادس':'h6','الحي السابع':'h7','الحي الثامن':'h8','الحي التاسع':'h9','دار مصر':'dm','الحي الترفيهي':'trf','جولف سيتي':'golf'};
+function fastOk(){var c=kcode();if(c)return !(KS.c===c&&KS.ok&&KS.fast===false);return !cf.cd||FAST.indexOf(cf.cd)>-1}
 function fastOutTxt(){return '🛵 التوصيل '+(kcode()||!cf.cd?'لعنوانك':'لـ«'+esc(cf.cd)+'»')+' متاح من قسم «التوصيل بموعد» بس'}
 function fastOutHtml(){return mode==='fast'&&!fastOk()?'<div class="warn fow">'+fastOutTxt()+'<button class="btn sm" data-tosched="1">اطلب توصيل بموعد</button></div>':''}
-function feeAmt(){return Math.max(0,+tx('fee')||0)}
-function fee(){var c=kcode();if(c)return KS.c===c&&KS.ok?(KS.fee||0):0;return cf.cd&&FREE.indexOf(cf.cd)<0?feeAmt():0}
+function distFee(d){var k=DKEY[d],v=k?+tx('fee_'+k):NaN;if(v>=0)return v;return FAST.indexOf(d)>-1?0:Math.max(0,+tx('fee')||0)}
+function fee(){var c=kcode();if(c)return KS.c===c&&KS.ok?(KS.fee||0):0;return cf.cd?distFee(cf.cd):0}
 function feeNote(){var f=fee();return f?'<div class="pnote">🚚 رسوم توصيل '+money(f)+(mode==='fast'?'':'')+'</div>':''}
 function adrOk(){var d=cf.cd;if(!d)return false;if(TXTD.indexOf(d)>-1)return !!cf.ax.trim();if(d==='دار مصر')return !!(cf.dm&&cf.dw.trim()&&cf.ap.trim());return !!(cf.ab.trim()&&cf.aw.trim()&&cf.ap.trim())}
 function adr(){var d=cf.cd;if(TXTD.indexOf(d)>-1)return d+' - '+cf.ax.trim();if(d==='دار مصر')return d+' - المرحلة '+cf.dm+' - عمارة '+cf.dw.trim()+' - شقة '+cf.ap.trim();return d+' - بلوك '+cf.ab.trim()+' - عمارة '+cf.aw.trim()+' - شقة '+cf.ap.trim()}
