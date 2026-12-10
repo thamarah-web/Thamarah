@@ -74,10 +74,13 @@ function en(s){return String(s==null?'':s).replace(/[٠-٩]/g,function(c){return
 function item(id){return S.byId[id]}
 function total(){var t=0;for(var k in cart){var x=item(k);if(x)t+=cart[k]*x.p}return t}
 // mx: أقصى كمية للطلب (من لوحة التحكم)، الاختيارات بتقف عنده
-function opts(sel,u,mx){if(mx&&sel>mx)sel=mx;return (sel?'':'<option value="" selected disabled>اختار</option>')+(u?QP:QS).filter(function(q){return !mx||q<=mx}).map(function(q){return '<option value="'+q+'"'+(q==sel?' selected':'')+'>'+ql(q,u)+'</option>'}).join('')}
+// mn: أقل كمية (أصناف الدواجن بالوزن من 500 جرام)
+function minQ(x){return x&&x.c==3&&!x.u&&!isPc(x)?0.5:0}
+function opts(sel,u,mx,mn){if(mx&&sel>mx)sel=mx;if(mn&&sel&&sel<mn)sel=mn;return (sel?'':'<option value="" selected disabled>اختار</option>')+(u?QP:QS).filter(function(q){return (!mx||q<=mx)&&(!mn||q>=mn)}).map(function(q){return '<option value="'+q+'"'+(q==sel?' selected':'')+'>'+ql(q,u)+'</option>'}).join('')}
 function clampCart(){var ch=0;Object.keys(cart).forEach(function(k){var x=item(k);if(!x)return;
  if(isPc(x)){var w=pcW(k),n=Math.min(pcCnt(k),pcsMax(x)),q=Math.round(n*w*1000)/1000;if(+PW[k]!==w||cart[k]!==q){PW[k]=w;cart[k]=q;ch=1}return}
  if(PW[k]!==undefined){delete PW[k];ch=1}
+ var mn=minQ(x);if(mn&&cart[k]<mn){cart[k]=mn;ch=1}
  if(x.mx&&cart[k]>x.mx){cart[k]=x.mx;ch=1}});if(ch)saveCart();return ch}
 function nz(s){return String(s).toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')}
 function modeName(){return mode==='fast'?tx('mf'):tx('ms')}
@@ -252,7 +255,7 @@ function render(){
 function modalHtml(){
  if(!mod)return '';var x=item(mod.id);if(!x)return '';var inCart=!!cart[x.id];
  var mid=isPc(x)?'<div class="wsel"><span>العدد</span><b id="pnv">'+(mod.n?pcsN(x,mod.n):'اختار')+'</b><select id="mpn">'+nOpts(x,mod.n)+'</select></div><div class="wsel"><span>'+pcsWL(x)+'</span><b id="pwv">'+(mod.w?ql(mod.w,0):'اختار')+'</b><select id="mpw">'+wOpts(x,mod.w)+'</select></div><div class="mt"><span>الإجمالي التقريبي</span><b id="mt">'+(mod.q?money(x.p*mod.q):'—')+'</b></div><div style="text-align:center;color:var(--mute);font-size:12px;margin:-8px 0 12px">الحساب النهائي على الوزن الفعلي</div>'
-  :'<div class="wsel"><span>'+(x.u?'الكمية':'الوزن')+'</span><b id="wv">'+(mod.q?ql(mod.q,x.u):'اختار')+'</b><select id="mq">'+opts(mod.q,x.u,x.mx)+'</select></div>'+(x.mx?'<div style="text-align:center;color:var(--green);font-weight:700;font-size:13px;margin:-2px 0 10px">الحد الأقصى للطلب '+ql(x.mx,x.u)+'</div>':'')+'<div class="mt"><span>الإجمالي</span><b id="mt">'+(mod.q?money(x.p*mod.q):'—')+'</b></div>';
+  :'<div class="wsel"><span>'+(x.u?'الكمية':'الوزن')+'</span><b id="wv">'+(mod.q?ql(mod.q,x.u):'اختار')+'</b><select id="mq">'+opts(mod.q,x.u,x.mx,minQ(x))+'</select></div>'+(x.mx?'<div style="text-align:center;color:var(--green);font-weight:700;font-size:13px;margin:-2px 0 10px">الحد الأقصى للطلب '+ql(x.mx,x.u)+'</div>':'')+'<div class="mt"><span>الإجمالي</span><b id="mt">'+(mod.q?money(x.p*mod.q):'—')+'</b></div>';
  return '<div class="ov" id="ov"><div class="dlg"><button class="x cl" id="mclose" aria-label="إغلاق">✕</button><div class="img big">'+picOf(x)+'</div><div class="nm big">'+esc(x.n)+'</div><div class="pr">'+money(x.p)+unitOf(x)+'</div>'+mid+'<button class="btn wide" id="madd"'+(mod.q?'':' disabled')+'>'+(inCart?'تحديث السلة':'أضف للسلة')+'</button>'+(inCart?'<button class="btn ghost wide" id="mdel">حذف من السلة</button>':'')+'</div></div>';
 }
 function showModal(){document.getElementById('md').innerHTML=modalHtml();document.body.style.overflow=mod?'hidden':''}
@@ -343,7 +346,7 @@ function sheet(){
  var tot=total(),mi=minInfo(),ok=mi.ok,saved=ls(ST.code);
  if(saved&&!cf.cc&&!cf.cn&&!cf.cp&&!cf.ab&&!cf.aw&&!cf.ap)cf.cc=String(saved);
  var h='<h2>سلتك</h2><div class="cs"><div class="cst">الأصناف</div>';
- Object.keys(cart).forEach(function(k){var x=item(k);if(!x)return;var pc=isPc(x);h+='<div class="li"><div class="n"><div class="ln">'+esc(x.n)+'</div><small>'+money(x.p*cart[k])+(pc?' تقريبًا':'')+'</small></div>'+(pc?'<div style="display:flex;flex-direction:column;gap:6px"><select data-pn="'+k+'" aria-label="العدد">'+nOpts(x,pcCnt(k))+'</select><select data-pw="'+k+'" aria-label="'+pcsWL(x)+'">'+wOpts(x,pcW(k))+'</select></div>':'<select data-q="'+k+'">'+opts(cart[k],x.u,x.mx)+'</select>')+'<button class="x" data-r="'+k+'" aria-label="حذف">✕</button></div>'});
+ Object.keys(cart).forEach(function(k){var x=item(k);if(!x)return;var pc=isPc(x);h+='<div class="li"><div class="n"><div class="ln">'+esc(x.n)+'</div><small>'+money(x.p*cart[k])+(pc?' تقريبًا':'')+'</small></div>'+(pc?'<div style="display:flex;flex-direction:column;gap:6px"><select data-pn="'+k+'" aria-label="العدد">'+nOpts(x,pcCnt(k))+'</select><select data-pw="'+k+'" aria-label="'+pcsWL(x)+'">'+wOpts(x,pcW(k))+'</select></div>':'<select data-q="'+k+'">'+opts(cart[k],x.u,x.mx,minQ(x))+'</select>')+'<button class="x" data-r="'+k+'" aria-label="حذف">✕</button></div>'});
  if(mode==='sched')shownSlot=curSlot().k;h+='</div><div class="cs"><div id="dsum">'+sumHtml()+'</div><div class="dlr">'+esc(dlText())+'</div>';
  h+='<div class="warn" id="mnw"'+(ok?' style="display:none"':'')+'>'+esc(minMsg(mi))+'</div>';
  h+='</div><div class="cs"><div class="cst">بيانات العميل</div><div class="sec"><div class="sh">عميل جديد</div><input id="cn" placeholder="الاسم" value="'+esc(cf.cn)+'" autocomplete="name"><input id="cp" type="tel" placeholder="رقم التليفون" value="'+esc(cf.cp)+'" autocomplete="tel"><div id="cpnote">'+phNote()+'</div>'+distSel()+'<div id="adrw">'+adrHtml()+'</div><input id="ci" placeholder="رمز دعوة صديقك / رمز ترويجي (اختياري)" value="'+esc(cf.ci)+'" autocomplete="off" autocapitalize="characters"><div id="cinote">'+codeNote()+'</div></div><div class="or">أو</div><div class="sec"><div class="sh">عميل قديم</div><input id="cc" placeholder="كود العميل" inputmode="numeric" value="'+esc(cf.cc)+'" autocomplete="off"><div id="ccnote">'+custNote()+'</div></div><div class="warn" id="bw" style="display:'+(both()?'block':'none')+';margin-top:10px">لا يمكن اختيار عميل جديد وقديم في نفس الوقت</div></div>'+payHtml()+'<div class="f"><div class="warn" id="cmsg" style="display:none"></div><button class="btn" id="go"'+(ok&&formOk()&&payM&&(mode!=='fast'||fastOk())?'':' data-off="1"')+'>تأكيد الطلب</button><button class="btn ghost" id="cl">متابعة التسوق</button></div>';
