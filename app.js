@@ -271,10 +271,10 @@ function updFee(){updDisc();var d=document.querySelector('#pn .dlr');if(d)d.text
 // كود العميل القديم لازم يكون موجود عندنا
 var BADC='برجاء التأكد من كود العميل الخاص بك أو إضافة بياناتك في حالة كنت عميل جديد';
 function kcode(){return en(cf.cc||'').trim()}
-function custNote(){var c=kcode();if(c&&KS.c===c&&!KS.busy&&KS.ok===false)return '<div class="warn" style="margin:0">'+BADC+'</div>';return c&&KS.c===c&&KS.ok?feeNote()+fastOutHtml():''}
+function custNote(){var c=kcode();if(c&&KS.c===c&&!KS.busy&&KS.ok===false)return '<div class="warn" style="margin:0">'+BADC+'</div>';return c&&KS.c===c&&KS.ok?kdNote()+feeNote()+fastOutHtml():''}
 function updCust(){var n=document.getElementById('ccnote');if(n)n.innerHTML=custNote();updFee()}
 function lookCust(c){KS={c:c,ok:null,busy:true};
- return fetch(API+(API.indexOf('?')>-1?'&':'?')+'api=cust&cc='+encodeURIComponent(c)).then(function(r){return r.json()}).then(function(j){if(KS.c===c){KS.ok=!!(j&&j.ok);KS.fee=+(j&&j.fee)||0;KS.fast=!(j&&j.fast===false);KS.busy=false;updCust();updGo()}}).catch(function(){if(KS.c===c){KS.ok=null;KS.busy=false;updCust()}})}
+ return fetch(API+(API.indexOf('?')>-1?'&':'?')+'api=cust&cc='+encodeURIComponent(c)).then(function(r){return r.json()}).then(function(j){if(KS.c===c){KS.ok=!!(j&&j.ok);KS.fee=+(j&&j.fee)||0;KS.fast=!(j&&j.fast===false);KS.dsc=j&&j.dsc&&+j.dsc.v>0?{t:j.dsc.t==='p'?'p':'a',v:+j.dsc.v}:null;KS.busy=false;updCust();updGo()}}).catch(function(){if(KS.c===c){KS.ok=null;KS.busy=false;updCust()}})}
 function custChanged(){var c=kcode();clearTimeout(ktm);if(!c){KS={c:'',ok:null,busy:false};updCust();return}if(c===KS.c&&(KS.busy||KS.ok!==null))return;KS={c:c,ok:null,busy:true};updCust();ktm=setTimeout(function(){lookCust(c)},500)}
 // عميل جديد كتب رقم متسجل عندنا قبل كده: لازم يمسح البيانات ويكتب كود العميل بتاعه
 function phKey(){var d=en(cf.cp||'').replace(/\D/g,'');return d.length>10?d.slice(-10):d}
@@ -294,9 +294,12 @@ function minNow(){return nomin()?0:MIN}
 function curA(){return adrOk()?adr():''}
 function csOk(){var c=ccode();return !!c&&CS.c===c&&(!(CS.r&&CS.r.type==='promo')||CS.a===curA())}
 function blkMsg(){return 'الكود ده غير متاح للاستخدام، في حالة وجود أسئلة يرجى '+waA('التواصل مع خدمة العملاء')}
-function disc(){var r=CS.r,t=total();if(!r||!r.ok||!csOk()||en(cf.cc).trim()||r.type==='nomin')return 0;if(r.type==='promo')return Math.min(r.amt||40,t);return Math.min(Math.round(t*(r.pct||20))/100,r.max||80)}
+// خصم العميل القديم على طلبه الجاي (بيتحط من لوحة التحكم وبيرجع مع كود العميل)
+function kdisc(){var c=kcode(),d=KS.dsc,t=total();if(!c||KS.c!==c||!KS.ok||!d)return 0;var a=d.t==='p'?Math.round(t*d.v)/100:d.v;return Math.round(Math.max(0,Math.min(a,t))*100)/100}
+function kdNote(){var d=KS.dsc;return d?'<div class="pnote cnote" style="text-align:center">🎁 ليك خصم '+(d.t==='p'?d.v+'%':money(d.v))+' على الطلب ده</div>':''}
+function disc(){var k=kdisc();if(k)return k;var r=CS.r,t=total();if(!r||!r.ok||!csOk()||en(cf.cc).trim()||r.type==='nomin')return 0;if(r.type==='promo')return Math.min(r.amt||40,t);return Math.min(Math.round(t*(r.pct||20))/100,r.max||80)}
 function sumHtml(){var t=total(),d=disc(),f=fee();if(!d&&!f)return '<div class="tot"><span>الإجمالي</span><span>'+money(t)+'</span></div>';
- return '<div class="tot sm"><span>المجموع</span><span>'+money(t)+'</span></div>'+(d?'<div class="tot sm dsc"><span>الخصم'+(CS.r.type==='promo'?' (رمز ترويجي)':' (دعوة صديق)')+'</span><span>- '+money(d)+'</span></div>':'')+(f?'<div class="tot sm"><span>رسوم التوصيل</span><span>'+money(f)+'</span></div>':'')+'<div class="tot"><span>'+(d&&!f?'الإجمالي بعد الخصم':'الإجمالي')+'</span><span>'+money(Math.round((t-d+f)*100)/100)+'</span></div>'}
+ return '<div class="tot sm"><span>المجموع</span><span>'+money(t)+'</span></div>'+(d?'<div class="tot sm dsc"><span>الخصم'+(kdisc()?' (هدية ليك 🎁)':CS.r&&CS.r.type==='promo'?' (رمز ترويجي)':' (دعوة صديق)')+'</span><span>- '+money(d)+'</span></div>':'')+(f?'<div class="tot sm"><span>رسوم التوصيل</span><span>'+money(f)+'</span></div>':'')+'<div class="tot"><span>'+(d&&!f?'الإجمالي بعد الخصم':'الإجمالي')+'</span><span>'+money(Math.round((t-d+f)*100)/100)+'</span></div>'}
 function codeNote(){var c=ccode();if(!c)return '';
  if(CS.busy||!csOk())return '<div class="cnote wait">جاري التأكد من الرمز...</div>';
  var r=CS.r;if(!r)return '<div class="cnote wait">مش قادرين نتأكد من الرمز دلوقتي، هنتأكد منه مع تأكيد الطلب</div>';
