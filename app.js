@@ -72,6 +72,9 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function money(n){return (Math.round(n*100)/100).toLocaleString('en-US')+' ج'}
 function en(s){return String(s==null?'':s).replace(/[٠-٩]/g,function(c){return c.charCodeAt(0)-1632}).replace(/[۰-۹]/g,function(c){return c.charCodeAt(0)-1776})}
 function item(id){return S.byId[id]}
+// سعر الخصم: السعر القديم مشطوب جنبه (op من السيستم لما يكون في خصم)
+function prH(x){return (x.op>x.p?'<s class="opx">'+money(x.op)+'</s> ':'')+money(x.p)+unitOf(x)}
+(function(){try{var st=document.createElement('style');st.textContent='.opx{color:#9b8b80;font-weight:400;font-size:.88em;margin-inline-end:4px;text-decoration-thickness:1.5px}';document.head.appendChild(st)}catch(e){}})();
 function total(){var t=0;for(var k in cart){var x=item(k);if(x)t+=cart[k]*x.p}return t}
 // mx: أقصى كمية للطلب (من لوحة التحكم)، الاختيارات بتقف عنده
 // mn: أقل كمية (أصناف الدواجن بالوزن من 500 جرام)
@@ -135,7 +138,7 @@ function listItems(){
  return S.items.filter(function(x){return av.indexOf(x.c)>-1&&avail(x)&&(q?nz(x.n).indexOf(q)>-1:x.c==cat)}).sort(function(a,b){return co(a.c)-co(b.c)||(a.o||999)-(b.o||999)||a.id-b.id})
 }
 function tileHtml(x){
- return '<div class="card"><div class="row" data-t="'+x.id+'"><div class="img">'+picOf(x)+'</div><div><div class="nm">'+esc(x.n)+'</div><div class="pr">'+money(x.p)+unitOf(x)+'</div></div>'+(cart[x.id]?'<span class="inc">'+(isPc(x)?pcCnt(x.id)+' × '+ql(pcW(x.id),0):ql(cart[x.id],x.u))+'</span>':'')+'</div></div>';
+ return '<div class="card"><div class="row" data-t="'+x.id+'"><div class="img">'+picOf(x)+'</div><div><div class="nm">'+esc(x.n)+'</div><div class="pr">'+prH(x)+'</div></div>'+(cart[x.id]?'<span class="inc">'+(isPc(x)?pcCnt(x.id)+' × '+ql(pcW(x.id),0):ql(cart[x.id],x.u))+'</span>':'')+'</div></div>';
 }
 function gridInner(){
  var L=listItems(),h=(cat==3&&!qs.trim()&&L.length)?'<div class="pnote" style="grid-column:1/-1;text-align:center;margin:0">🐔 مع أي صنف دواجن لازم يكون في طلبك خضار أو فاكهة بـ '+money(MIN3)+' على الأقل</div>':'';
@@ -260,7 +263,7 @@ function modalHtml(){
  if(!mod)return '';var x=item(mod.id);if(!x)return '';var inCart=!!cart[x.id];
  var mid=isPc(x)?'<div class="wsel"><span>العدد</span><b id="pnv">'+(mod.n?pcsN(x,mod.n):'اختار')+'</b><select id="mpn">'+nOpts(x,mod.n)+'</select></div><div class="wsel"><span>'+pcsWL(x)+'</span><b id="pwv">'+(mod.w?ql(mod.w,0):'اختار')+'</b><select id="mpw">'+wOpts(x,mod.w)+'</select></div><div class="mt"><span>الإجمالي التقريبي</span><b id="mt">'+(mod.q?money(x.p*mod.q):'—')+'</b></div><div style="text-align:center;color:var(--mute);font-size:12px;margin:-8px 0 12px">الحساب النهائي على الوزن الفعلي</div>'
   :'<div class="wsel"><span>'+(x.u?'الكمية':'الوزن')+'</span><b id="wv">'+(mod.q?ql(mod.q,x.u):'اختار')+'</b><select id="mq">'+opts(mod.q,x.u,x.mx,minQ(x))+'</select></div>'+(x.mn&&x.mx&&x.mn==x.mx?'':x.mx||x.mn?'<div style="text-align:center;color:var(--green);font-weight:700;font-size:13px;margin:-2px 0 10px">'+(x.mn?'أقل كمية '+ql(x.mn,x.u):'')+(x.mn&&x.mx?' · ':'')+(x.mx?'الحد الأقصى للطلب '+ql(x.mx,x.u):'')+'</div>':'')+'<div class="mt"><span>الإجمالي</span><b id="mt">'+(mod.q?money(x.p*mod.q):'—')+'</b></div>';
- return '<div class="ov" id="ov"><div class="dlg"><button class="x cl" id="mclose" aria-label="إغلاق">✕</button><div class="img big">'+picOf(x)+'</div><div class="nm big">'+esc(x.n)+'</div><div class="pr">'+money(x.p)+unitOf(x)+'</div>'+mid+'<button class="btn wide" id="madd"'+(mod.q?'':' disabled')+'>'+(inCart?'تحديث السلة':'أضف للسلة')+'</button>'+(inCart?'<button class="btn ghost wide" id="mdel">حذف من السلة</button>':'')+'</div></div>';
+ return '<div class="ov" id="ov"><div class="dlg"><button class="x cl" id="mclose" aria-label="إغلاق">✕</button><div class="img big">'+picOf(x)+'</div><div class="nm big">'+esc(x.n)+'</div><div class="pr">'+prH(x)+'</div>'+mid+'<button class="btn wide" id="madd"'+(mod.q?'':' disabled')+'>'+(inCart?'تحديث السلة':'أضف للسلة')+'</button>'+(inCart?'<button class="btn ghost wide" id="mdel">حذف من السلة</button>':'')+'</div></div>';
 }
 function showModal(){document.getElementById('md').innerHTML=modalHtml();document.body.style.overflow=mod?'hidden':''}
 function payLink(){var p=String((S.site||{}).pay||'').trim();return p?(/^https?:\/\//i.test(p)?p:'https://'+p):''}
