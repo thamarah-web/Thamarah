@@ -246,7 +246,7 @@ function burst(){
  var d=document.createElement('div');d.id='cfx';d.setAttribute('aria-hidden','true');d.innerHTML=h;document.body.appendChild(d);
  setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},6400)}
 function render(){
- clampCart();document.body.style.overflow='';MIN=+tx('min')||150;MIN3=+tx('min3')||100;if(S.loaded)flyInit();banSync();document.body.classList.toggle('shut-on',S.loaded&&shutOn());
+ clampCart();document.body.style.overflow='';MIN=(function(v){v=+v;return isNaN(v)||v<0?150:v})(tx('min'));MIN3=+tx('min3')||100;if(S.loaded)flyInit();banSync();document.body.classList.toggle('shut-on',S.loaded&&shutOn());
  var h='<header><img class="logo" src="'+LOGO+'" alt="ثمرة"><div class="orn"></div><div class="tag">'+esc(tx('tag'))+'</div><div class="badge">'+esc(tx('badge'))+'</div></header>';
  if(!S.loaded){
   h+=S.error?'<div class="empty"><div style="font-size:34px">😕</div>'+esc(S.error)+'<br><button class="btn" id="retry" style="margin-top:14px">حاول تاني</button>'+(S.site.phone?'<br><a class="btn ghost" style="margin-top:10px;display:inline-block;text-decoration:none" href="'+esc(waLink(S.site.phone))+'" target="_blank" rel="noopener">اطلب على الواتساب</a>':'')+'</div>'
@@ -265,7 +265,7 @@ function render(){
  h+='<nav class="'+(qs?'srch':'')+'">'+av.map(function(i){return '<button data-c="'+i+'" class="'+(i==cat?'on':'')+'">'+esc(catName(i))+'</button>'}).join('')+'</nav><div class="sr" id="sn">'+srLabel()+'</div><div class="grid" id="gr">'+gridInner();
  h+='</div>'+contactHtml()+'<div class="ft">'+esc(tx('ft'))+'</div>';
  var n=Object.keys(cart).length,tot=total(),mi=minInfo(),pct=mi.need?Math.min(100,mi.have/mi.need*100):100,full=mi.ok;
- h+='<div class="bar'+(n?' show':'')+'"><button id="oc" class="cb'+(full?' full':'')+'"><i class="fill" style="width:'+pct+'%"></i><span class="cr"><span>السلة · '+n+' صنف</span><b>'+money(tot)+'</b></span><span class="ch">'+(full?'وصلت للحد الأدنى، كمّل طلبك':mi.p?'مع الدواجن: خضار أو فاكهة بـ '+money(mi.need)+' · باقي '+money(mi.left):'الحد الأدنى للطلب '+money(mi.need)+' · باقي '+money(mi.left))+'</span></button></div>';
+ h+='<div class="bar'+(n?' show':'')+'"><button id="oc" class="cb'+(full?' full':'')+'"><i class="fill" style="width:'+pct+'%"></i><span class="cr"><span>السلة · '+n+' صنف</span><b>'+money(tot)+'</b></span><span class="ch">'+(full?(mi.need?'وصلت للحد الأدنى، كمّل طلبك':'كمّل طلبك'):mi.p?'مع الدواجن: خضار أو فاكهة بـ '+money(mi.need)+' · باقي '+money(mi.left):'الحد الأدنى للطلب '+money(mi.need)+' · باقي '+money(mi.left))+'</span></button></div>';
  h+='<div class="sheet" id="sh"><div class="panel" id="pn"></div></div><div id="md"></div>';
  root.innerHTML=h;
 }
