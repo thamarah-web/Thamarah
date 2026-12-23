@@ -333,8 +333,11 @@ function minNow(){return nomin()?0:MIN}
 // الحد الأدنى: لو في السلة أي صنف دواجن، بيتحسب من الخضار والفاكهة بس (min3 من لوحة التحكم)، وإلا من الطلب كله (min)
 function hasPoultry(){for(var k in cart){var x=item(k);if(x&&x.c==3)return true}return false}
 function prodTot(){var t=0;for(var k in cart){var x=item(k);if(x&&x.c!=3)t+=cart[k]*x.p}return Math.round(t*100)/100}
-function minInfo(raw){var p=hasPoultry(),need=(!raw&&nomin())?0:(p?MIN3:MIN),have=p?prodTot():total();return {p:p,need:need,have:have,ok:have>=need,left:Math.max(0,Math.ceil(need-have))}}
-function minMsg(m){return m.p?'🐔 مع الدواجن لازم يكون في طلبك خضار أو فاكهة بـ '+money(m.need)+' على الأقل عشان نأكد الطلب، باقي '+money(m.left):'الحد الأدنى للطلب '+money(m.need)+'، باقي '+money(m.left)+' عشان تكمّل الطلب'}
+// الرمز الترويجي (NEW40) له حد أدنى للطلب لوحده: 150 ج
+var PROMO_MIN=150;
+function pcUsed(){var c=ccode();return !!c&&CS.c===c&&!!CS.r&&!!CS.r.ok&&CS.r.type==='promo'}
+function minInfo(raw){var p=hasPoultry(),nm=!raw&&nomin(),need=nm?0:(p?MIN3:MIN),have=p?prodTot():total(),r={p:p,need:need,have:have,ok:have>=need,left:Math.max(0,Math.ceil(need-have))};if(r.ok&&!nm&&pcUsed()&&total()<PROMO_MIN)r={p:false,pc:1,need:PROMO_MIN,have:total(),ok:false,left:Math.max(0,Math.ceil(PROMO_MIN-total()))};return r}
+function minMsg(m){if(m.pc)return 'الحد الأدنى للطلب مع الرمز '+ccode()+' هو '+money(m.need)+'، باقي '+money(m.left)+' عشان تكمّل الطلب';return m.p?'🐔 مع الدواجن لازم يكون في طلبك خضار أو فاكهة بـ '+money(m.need)+' على الأقل عشان نأكد الطلب، باقي '+money(m.left):'الحد الأدنى للطلب '+money(m.need)+'، باقي '+money(m.left)+' عشان تكمّل الطلب'}
 // الرمز الترويجي بيتأكد منه مع العنوان: لو العنوان متسجل قبل كده مع عميل تاني الرمز مش متاح
 function curA(){return adrOk()?adr():''}
 function csOk(){var c=ccode();return !!c&&CS.c===c&&(!(CS.r&&CS.r.type==='promo')||CS.a===curA())}
